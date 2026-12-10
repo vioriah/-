@@ -371,7 +371,6 @@ button.start:active { box-shadow: var(--in); }
 .tt-icon { width: 184px; height: 152px; }
 .fun .book-label { font-family: var(--f-ui); font-weight: 600; }
 .bookchip b.ui { font-family: var(--f-ui); }
-.mu-lbl { font-weight: 600; }
 .mu-list { display: grid; gap: 8px; }
 .mu-item { display: flex; align-items: center; gap: 14px; text-align: left; padding: 10px 14px; cursor: pointer; font: inherit; color: var(--ink); }
 .mu-item b { display: block; font-size: 18px; } .mu-item small { font-size: 13px; color: var(--muted); }
@@ -718,7 +717,6 @@ main { padding-block: 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
 .tt-icon { width: 184px; height: 152px; }
 .fun .book-label { font-family: var(--f-ui); font-weight: 600; }
 .bookchip b.ui { font-family: var(--f-ui); }
-.mu-lbl { font-weight: 600; }
 .mu-list { display: grid; gap: 8px; }
 .mu-item { display: flex; align-items: center; gap: 14px; text-align: left; padding: 10px 14px; cursor: pointer; font: inherit; color: var(--ink); }
 .mu-item b { display: block; font-size: 18px; } .mu-item small { font-size: 13px; color: var(--muted); }
@@ -1042,14 +1040,9 @@ main { padding-block: 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
   </section>
 
   <section class="mode" id="m-music" hidden>
-    <p class="intro" id="muIntro">Песни целиком: клип с YouTube и строка за строкой — японский текст, перевод и грамматика. Текущая строка подсвечивается сама; нажмите на строку, чтобы перейти к ней. Раздел только для студентов курса — вход по личному коду.</p>
-    <div class="sheet" id="muGate">
-      <label class="mu-lbl" for="muCode">Личный код студента</label>
-      <div class="row"><input class="keyfield" id="muCode" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="код от преподавателя"><button class="btn primary" id="muEnter" type="button">Войти</button></div>
-      <p class="note" id="muGateNote"></p>
-    </div>
+    <p class="intro" id="muIntro"></p>
     <div class="sheet" id="muLib" hidden>
-      <div class="row"><span class="note" id="muWho"></span><button class="btn ghost" id="muLogout" type="button">Выйти</button></div>
+      <p class="note" id="muStatus" role="status" hidden></p>
       <div class="mu-list" id="muList"></div>
     </div>
     <div class="sheet" id="muSong" hidden>
@@ -2094,47 +2087,62 @@ function initMap() {
 }
 
 
-// ---------- музыка: песни по личным кодам, клип YouTube, строки в такт ----------
-const MU = { code: store.get('mcode', ''), admin: store.get('madmin', ''), song: null, player: null, timer: null, cur: -1, mark: null, kind: 'song', held: null };
+// ---------- музыка и кино: видео и синхронные строки ----------
+const MU = { admin: store.get('madmin', ''), song: null, player: null, timer: null, cur: -1, mark: null, kind: 'song', held: null, request: 0 };
 // Один раздел на две полки: «Музыка» (клипы YouTube) и «Кино» (фильмы из закрытого хранилища B2).
 function muKind() {
   const film = MU.kind === 'film';
   $('#muIntro').textContent = film
-    ? 'Фильм целиком: видео из закрытого хранилища курса и реплика за репликой — японский текст, перевод и грамматика. Текущая реплика подсвечивается сама; включите «паузу после каждой строки», чтобы повторять вслух. Раздел только для студентов курса — вход по личному коду.'
-    : 'Песни целиком: клип с YouTube и строка за строкой — японский текст, перевод и грамматика. Текущая строка подсвечивается сама; нажмите на строку, чтобы перейти к ней. Раздел только для студентов курса — вход по личному коду.';
+    ? 'Смотрите фильм с японским текстом, переводом и разбором грамматики. Текущая реплика подсвечивается. Включите «паузу после каждой строки», чтобы повторять вслух.'
+    : 'Слушайте песню с японским текстом, переводом и разбором грамматики. Текущая строка подсвечивается. Нажмите на строку, чтобы перейти к ней.';
   $$('#m-music .titlebar .ttl').forEach(t => { t.textContent = film ? '映画.exe — Кино' : WIN.music; });
 }
-async function muApi(path, opts = {}, code = MU.code) {
-  const r = await fetch(PROXY_URL + path, { ...opts, headers: { 'x-student-code': encodeURIComponent(code.trim()), ...(opts.body ? { 'content-type': 'application/json' } : {}) } });
+async function muApi(path, opts = {}, code = '') {
+  const headers = new Headers(opts.headers);
+  if (code) headers.set('x-student-code', encodeURIComponent(code.trim()));
+  if (opts.body) headers.set('content-type', 'application/json');
+  const r = await fetch(PROXY_URL + path, { ...opts, headers });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data?.error?.message || `Ошибка ${r.status}`);
   return data;
 }
-const muShow = which => ['muGate', 'muLib', 'muSong'].forEach(id => { $('#' + id).hidden = id !== which; });
-async function muEnter() {
-  if (inViewer || !PROXY_URL) { $('#muGateNote').textContent = 'Этот раздел работает только на сайте тренажёра.'; muShow('muGate'); return; }
-  const code = $('#muCode').value.trim() || MU.code;
-  if (!code) { muShow('muGate'); return; }
-  $('#muGateNote').textContent = 'Проверяю код…';
-  try { const d = await muApi('/music/list', {}, code); MU.code = code; store.set('mcode', code); $('#muCode').value = ''; $('#muGateNote').textContent = ''; muList(d); }
-  catch (e) { $('#muGateNote').textContent = e.message; muShow('muGate'); }
+const muShow = which => ['muLib', 'muSong'].forEach(id => { $('#' + id).hidden = id !== which; });
+function muStatus(message) {
+  const status = $('#muStatus');
+  status.textContent = message; status.hidden = !message;
+}
+async function muLoadList() {
+  const request = ++MU.request;
+  MU.mark = null;
+  muShow('muLib');
+  $('#muList').replaceChildren();
+  if (inViewer || !PROXY_URL) { muStatus('Этот раздел работает только на сайте тренажёра.'); return; }
+  muStatus('Загружаю список…');
+  try {
+    const data = await muApi('/music/list');
+    if (request !== MU.request) return;
+    muList(data);
+    muStatus('');
+  } catch (e) { if (request === MU.request) muStatus(e.message); }
 }
 function muList(d) {
-  $('#muWho').textContent = `Вы вошли как: ${d.who}`;
   const items = d.songs.filter(x => (x.kind || 'song') === MU.kind);
   $('#muList').innerHTML = items.length ? items.map(x => `<button type="button" class="mu-item" data-id="${esc(x.id)}"><span class="${MU.kind === 'film' ? 'mu-reel' : 'mu-disc'}" aria-hidden="true"></span>
     <span><b>${esc(x.title)}</b><small>${esc([x.artist, x.year].filter(Boolean).join(' · '))}</small></span></button>`).join('') : `<p class="note">${MU.kind === 'film' ? 'Фильмов пока нет.' : 'Песен пока нет.'}</p>`;
   $$('#muList .mu-item').forEach(b => b.onclick = () => muOpen(b.dataset.id));
-  muShow('muLib');
 }
 async function muOpen(id) {
-  try { MU.song = await muApi('/music/song/' + encodeURIComponent(id)); }
-  catch (e) { $('#muWho').textContent = e.message; return; }
-  const s = MU.song;
+  const request = ++MU.request;
+  let s;
+  muStatus('');
+  try { s = await muApi('/music/song/' + encodeURIComponent(id)); }
+  catch (e) { if (request === MU.request) muStatus(e.message); return; }
+  if (request !== MU.request) return;
+  MU.song = s;
   $('#muTitle').innerHTML = `<b>${esc(s.title)}</b> <span class="meta">${esc([s.artist, s.year].filter(Boolean).join(' · '))}</span>`;
   $('#muSource').innerHTML = s.parts
-    ? `${esc(s.title)}${s.artist ? ' · ' + esc(s.artist) : ''}${s.year ? ', ' + esc(s.year) : ''}. Фильм и текст — только для учебных целей курса; не скачивайте и не распространяйте их за его пределами.`
-    : `Источник: <a href="https://www.youtube.com/watch?v=${esc(s.yt)}" target="_blank" rel="noopener">клип на YouTube</a>${s.artist ? ' · ' + esc(s.artist) : ''}${s.year ? ', ' + esc(s.year) : ''}. Материал только для учебных целей курса — не распространяйте текст за его пределами.`;
+    ? `${esc(s.title)}${s.artist ? ' · ' + esc(s.artist) : ''}${s.year ? ', ' + esc(s.year) : ''}.`
+    : `Источник: <a href="https://www.youtube.com/watch?v=${esc(s.yt)}" target="_blank" rel="noopener">клип на YouTube</a>${s.artist ? ' · ' + esc(s.artist) : ''}${s.year ? ', ' + esc(s.year) : ''}.`;
   $('#muMarkBtn').hidden = !MU.admin; $('#muShift').hidden = !MU.admin; $('#muShiftNote').hidden = true; $('#muMark').hidden = true; MU.mark = null;
   MU.held = null; muLines(); muShow('muSong'); scrollTo(0, 0);
   if (s.parts) muFilm(s); else muPlayer(s.yt);
@@ -2236,8 +2244,12 @@ async function muFilmCheck(url) {
   } catch (e) { return { status: 0, msg: 'Нет связи с посредником: ' + (e.message || e) }; }
 }
 async function muFilm(s) {
+  const request = MU.request;
   const box = muScreen();
-  let urls; try { urls = await muFilmUrls(s); } catch (e) { $('#muSource').textContent = e.message; return; }
+  let urls;
+  try { urls = await muFilmUrls(s); }
+  catch (e) { if (request === MU.request) $('#muSource').textContent = e.message; return; }
+  if (request !== MU.request) return;
   const p = MU.player = new FilmPlayer(box, urls);
   let renewed = false;
   p.onError = async () => {
@@ -2252,7 +2264,10 @@ async function muFilm(s) {
   clearInterval(MU.timer); MU.timer = setInterval(muTick, 250);
 }
 async function muPlayer(yt) {
-  try { await loadYT(); } catch { $('#muSource').textContent = 'Не удалось загрузить плеер YouTube — проверьте интернет.'; return; }
+  const request = MU.request;
+  try { await loadYT(); }
+  catch { if (request === MU.request) $('#muSource').textContent = 'Не удалось загрузить плеер YouTube — проверьте интернет.'; return; }
+  if (request !== MU.request) return;
   if (!MU.player?.cueVideoById) muScreen();
   if (MU.player?.cueVideoById) MU.player.cueVideoById(yt);
   else MU.player = new YT.Player('muPlayer', { videoId: yt, playerVars: { playsinline: 1, rel: 0 } });
@@ -2278,9 +2293,7 @@ function muMarkShow() {
   $('#muMarkHit').disabled = i == null;
 }
 function bindMusic() {
-  $('#muEnter').onclick = muEnter; onEnter($('#muCode'), muEnter);
-  $('#muLogout').onclick = () => { MU.code = ''; store.set('mcode', ''); muStop(); muShow('muGate'); };
-  $('#muBack').onclick = () => { muStop(); muEnter(); };
+  $('#muBack').onclick = () => { muStop(); muLoadList(); };
   $('#muPrev').onclick = () => muStep(-1); $('#muNext').onclick = () => muStep(1);
   $('#muAgain').onclick = () => { const at = MU.song?.lines[MU.cur]?.t; if (at != null && MU.player?.seekTo) { MU.held = MU.cur; MU.player.seekTo(at, true); MU.player.playVideo(); } };
   $$('[data-mrate]').forEach(b => b.onclick = () => { MU.player?.setPlaybackRate?.(+b.dataset.mrate); $$('[data-mrate]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -2290,7 +2303,7 @@ function bindMusic() {
     let song; try { song = JSON.parse($('#muJson').value); } catch { $('#muAdminNote').textContent = 'Это не JSON — проверьте, что текст вставлен целиком.'; return; }
     if (!MU.admin) { $('#muAdminNote').textContent = 'Сначала сохраните код преподавателя.'; return; }
     $('#muAdminNote').textContent = 'Загружаю…';
-    try { const d = await muApi('/music/admin/song', { method: 'POST', body: JSON.stringify(song) }, MU.admin); $('#muAdminNote').textContent = `Загружено: ${d.saved}, строк — ${d.lines}.`; $('#muJson').value = ''; if (MU.code) muEnter(); }
+    try { const d = await muApi('/music/admin/song', { method: 'POST', body: JSON.stringify(song) }, MU.admin); $('#muAdminNote').textContent = `Загружено: ${d.saved}, строк — ${d.lines}.`; $('#muJson').value = ''; if (activeMode === 'music') { muStop(); muLoadList(); } }
     catch (e) { $('#muAdminNote').textContent = e.message; }
   };
   // Сдвиг всей разметки: если вступление в клипе длиннее или короче, чем в записи, по которой ставилось время.
@@ -2325,7 +2338,7 @@ const INIT = {
   cards() { renderDecks(); },
   forms() { buildGroupToggles(); nextForm(); },
   particles() { nextParticle(); }, speak() { nextSpeak(); }, listen() { nextListen(); }, read() { nextRead(); },
-  music() { bindMusic(); muKind(); if (MU.code) muEnter(); else muShow('muGate'); },
+  music() { bindMusic(); muKind(); muLoadList(); },
   chat() {
     $$('#scen button').forEach(b => b.onclick = () => { C.mode = b.dataset.cm; store.set('chatMode', C.mode); resetChat(); });
     resetChat();
@@ -2457,15 +2470,18 @@ function show(mode) {
   if (mode === 'ex') { mode = bookStore.get('exMode', 'forms'); history.replaceState(null, '', '#' + mode); }
   if (mode === 'film' || mode === 'music') {
     const kind = mode === 'film' ? 'film' : 'song';
-    if (MU.kind !== kind) { MU.kind = kind; muKind(); if (started.music) { muStop(); muEnter(); } }
+    if (MU.kind !== kind || activeMode !== 'music') {
+      MU.kind = kind;
+      if (started.music) { muStop(); muKind(); muLoadList(); }
+    }
     mode = 'music';
   }
   if (!MODES.includes(mode)) mode = 'cards';
+  if (activeMode === 'music' && mode !== 'music') { MU.request++; MU.mark = null; muStop(); }
   activeMode = mode;
   setBookChip(mode === 'music' ? (MU.kind === 'film' ? 'film' : 'music') : bookId);
   const ex = EX.includes(mode), tab = ex ? 'ex' : mode;
   if (ex) bookStore.set('exMode', mode);
-  if (mode !== 'music' && started.music) muStop();
   $$('.mode').forEach(s => { s.hidden = s.id !== 'm-' + mode; });
   $('#exNav').hidden = !ex;
   $$('#exNav a').forEach(a => a.setAttribute('aria-current', a.dataset.sub === mode ? 'page' : 'false'));
@@ -2644,12 +2660,14 @@ function micButton(btn, input, note) {
   };
 }
 
-// Ссылки вида ?code=… (код доступа к Claude) и ?mcode=… (личный код студента для «Развлечений»)
-// сразу сохраняют код и убирают его из адресной строки.
-const linkQ = new URLSearchParams(location.search), linkCode = linkQ.get('code'), linkM = linkQ.get('mcode');
+// Код доступа к Claude сохраняется в браузере. Старый код для «Развлечений» убирается из адреса.
+const linkQ = new URLSearchParams(location.search), linkCode = linkQ.get('code');
 if (linkCode) store.set('code', linkCode.trim());
-if (linkM) { MU.code = linkM.trim(); store.set('mcode', MU.code); }
-if (linkCode || linkM) history.replaceState(null, '', location.pathname + location.hash);
+if (linkQ.has('code') || linkQ.has('mcode')) {
+  linkQ.delete('code'); linkQ.delete('mcode');
+  const search = linkQ.toString();
+  history.replaceState(null, '', location.pathname + (search ? '?' + search : '') + location.hash);
+}
 initDeckNotes(); selectProgress();
 winify(); tick(); setInterval(tick, 20000); applyKyo(); applyPlain();
 renderStats(); initRange(); bind(); bindRomaji(); tts.init(); markRate();

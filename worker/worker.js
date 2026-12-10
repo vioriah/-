@@ -13,16 +13,14 @@
 //   MAX_TOKENS       потолок ответа (по умолчанию 8000)
 // Необязательная привязка LIMITER (Rate limiting) ограничивает частоту запросов с одного IP.
 //
-// Раздел «Музыка» (полные тексты песен — только для студентов курса):
+// Раздел «Музыка» (просмотр без кода):
 //   MUSIC            привязка KV-хранилища, где лежат песни (ключ song:<id>, значение — JSON песни)
-//   STUDENT_CODES    секрет, личные коды студентов: «Имя=код» (или просто «код») через ; , или с новой строки
 //   ADMIN_CODE       секрет, код преподавателя: загрузка песен и разметка времени строк
-// Каждый запрос к песне пишется в журнал воркера (Observability → Logs): кто и что открывал.
 //
 // Раздел «Кино» (фильмы из закрытого хранилища Backblaze B2; разбор фильма лежит в MUSIC, как песни):
 //   B2_KEY_ID, B2_APP_KEY  секреты, ключ приложения B2 только для чтения
 //   B2_BUCKET              имя хранилища B2 с частями фильмов
-// Студент по личному коду получает подпись на 6 часов; видео идёт через посредника (трафик B2 → Cloudflare),
+// Посетитель получает подпись на 6 часов; видео идёт через посредника (трафик B2 → Cloudflare),
 // а без подписи части фильма не отдаются.
 
 const MAX_BODY = 64 * 1024;
@@ -40,21 +38,7 @@ const norm = c => String(c || '').toUpperCase().replace(/[АВЕКМНОРСТУ
   .replace(/[^0-9A-ZА-Я]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
 // Сайт присылает код в кодировке URL, чтобы проходили и русские буквы; старые клиенты — как есть.
 const sentCode = req => { const raw = req.headers.get('x-student-code') || ''; try { return decodeURIComponent(raw); } catch { return raw; } };
-const codeList = env => String(env.STUDENT_CODES || '').split(/[;,\n]/).filter(p => norm(p.slice(p.lastIndexOf('=') + 1)));
 const isAdmin = (env, code) => !!env.ADMIN_CODE && !!norm(code) && norm(code) === norm(env.ADMIN_CODE);
-
-// Имя студента по коду или null; код преподавателя тоже открывает раздел.
-function student(env, code) {
-  const c = norm(code);
-  if (!c) return null;
-  if (isAdmin(env, code)) return 'преподаватель';
-  for (const part of codeList(env)) {
-    const i = part.lastIndexOf('=');
-    const name = i > 0 ? part.slice(0, i).replace(/["'«»]/g, '').trim() : 'студент';
-    if (norm(i >= 0 ? part.slice(i + 1) : part) === c) return name || 'студент';
-  }
-  return null;
-}
 
 // Подпись ссылок на фильм: HMAC от «id.срок» на ключе, который знает только посредник.
 async function sign(env, msg) {
@@ -121,32 +105,20 @@ async function filmStream(req, env, id, file, url, fail, cors) {
 
 async function music(req, env, path, fail, ok) {
   if (!env.MUSIC) return fail(500, 'api_error', 'В посреднике не подключено хранилище MUSIC.');
-  const who = student(env, sentCode(req));
-  if (!who) {
-    const n = codeList(env).length;
-    // Показываем, как посредник понял введённый код, и длины кодов из списка (сами коды не раскрываются):
-    // так видно, опечатка это или лишние символы в секрете.
-    const got = norm(sentCode(req)), lens = codeList(env).map(p => norm(p.slice(p.lastIndexOf('=') + 1)).length).join(', ');
-    console.log('music wrong code', got.length, 'list lengths', lens);
-    return fail(401, 'authentication_error', n ? `Неверный личный код. Посредник понял его как «${got}» (${got.length} зн.). В списке студентов кодов: ${n}, их длина: ${lens} зн.` : 'Неверный личный код. Список кодов студентов пуст — проверьте секрет STUDENT_CODES.');
-  }
   if (req.method === 'GET' && path === '/music/list') {
     const { keys } = await env.MUSIC.list({ prefix: 'song:' });
-    console.log('music list', who);
-    return ok({ who, songs: keys.map(k => ({ id: k.name.slice(5), ...(k.metadata || {}) })) });
+    return ok({ songs: keys.map(k => ({ id: k.name.slice(5), ...(k.metadata || {}) })) });
   }
   const t = path.match(/^\/music\/ticket\/([a-z0-9-]{1,60})$/);
   if (req.method === 'GET' && t) {
     if (!env.B2_KEY_ID || !env.B2_APP_KEY || !env.B2_BUCKET) return fail(500, 'api_error', 'В посреднике не заданы секреты B2_KEY_ID, B2_APP_KEY и B2_BUCKET.');
     const exp = Math.floor(Date.now() / 1000) + FILM_TTL;
-    console.log('film ticket', who, t[1]);
     return ok({ exp, sig: await sign(env, t[1] + '.' + exp) });
   }
   const m = path.match(/^\/music\/song\/([a-z0-9-]{1,60})$/);
   if (req.method === 'GET' && m) {
     const song = await env.MUSIC.get('song:' + m[1]);
     if (!song) return fail(404, 'not_found_error', 'Песня не найдена.');
-    console.log('music song', who, m[1]);
     return new Response(song, { headers: { 'content-type': 'application/json' } });
   }
   if (req.method === 'POST' && path === '/music/admin/song') {
