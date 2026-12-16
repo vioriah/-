@@ -401,11 +401,6 @@ button.start:active { box-shadow: var(--in); }
 .mf-sec { font-size: 12px; color: var(--ai); font-weight: 700; letter-spacing: .04em; }
 .mf-prev, .mf-next { font-size: 15px; line-height: 1.7; color: var(--muted); opacity: .75; min-height: 1.7em; }
 .mf-cur { font-size: clamp(22px, 3.4vw, 32px); line-height: 1.8; min-height: 1.8em; overflow-wrap: anywhere; text-wrap: balance; word-break: keep-all; }
-.mu-expl { display: grid; gap: 8px; align-content: start; padding: 14px 16px; min-width: 0; }
-.mx-ru { font-size: 19px; font-weight: 600; text-wrap: balance; }
-.mx-note { font-size: 14px; line-height: 1.55; }
-.mx-words { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
-.mx-words .jp { color: var(--ink); } .mx-words .tb { font-size: 11px; }
 .mu-steps { justify-content: center; }
 .mu-shift { display: inline-flex; gap: 6px; }
 .mu-all > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
@@ -415,7 +410,7 @@ button.start:active { box-shadow: var(--in); }
   @keyframes lyr { from { transform: translateY(10px); opacity: .3; } to { transform: none; opacity: 1; } }
 }
 @media (max-width: 640px) { .mu-stage { grid-template-columns: 1fr; min-height: 0; } .mu-flow { min-height: 170px; } }
-.mu-flow, .mu-expl { background: var(--card); box-shadow: var(--in); }
+.mu-flow, .mx-ru, .mx-analysis { background: var(--card); box-shadow: var(--in); }
 /* Аналоговый телевизор: деревянный корпус, выпуклый экран с развёрткой, ручки и динамик */
 .tv { position: relative; justify-self: center; width: min(100%, 640px); padding-top: 34px; }
 .tv-ant { position: absolute; top: 0; left: 50%; width: 120px; height: 38px; transform: translateX(-50%); }
@@ -748,11 +743,6 @@ main { padding-block: 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
 .mf-sec { font-size: 12px; color: var(--ai); font-weight: 700; letter-spacing: .04em; }
 .mf-prev, .mf-next { font-size: 15px; line-height: 1.7; color: var(--muted); opacity: .75; min-height: 1.7em; }
 .mf-cur { font-size: clamp(22px, 3.4vw, 32px); line-height: 1.8; min-height: 1.8em; overflow-wrap: anywhere; text-wrap: balance; word-break: keep-all; }
-.mu-expl { display: grid; gap: 8px; align-content: start; padding: 14px 16px; min-width: 0; }
-.mx-ru { font-size: 19px; font-weight: 600; text-wrap: balance; }
-.mx-note { font-size: 14px; line-height: 1.55; }
-.mx-words { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
-.mx-words .jp { color: var(--ink); } .mx-words .tb { font-size: 11px; }
 .mu-steps { justify-content: center; }
 .mu-shift { display: inline-flex; gap: 6px; }
 .mu-all > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
@@ -762,7 +752,7 @@ main { padding-block: 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
   @keyframes lyr { from { transform: translateY(10px); opacity: .3; } to { transform: none; opacity: 1; } }
 }
 @media (max-width: 640px) { .mu-stage { grid-template-columns: 1fr; min-height: 0; } .mu-flow { min-height: 170px; } }
-.mu-flow, .mu-expl { background: var(--chip); border-radius: var(--radius); }
+.mu-flow, .mx-ru, .mx-analysis { background: var(--chip); border-radius: var(--radius); }
 .tv { justify-self: center; width: min(100%, 640px); }
 .tv-ant, .tv-side, .tv-feet { display: none; }
 .tv-screen { aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #000; }
@@ -774,6 +764,29 @@ main { padding-block: 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
 .tv-screen video { display: block; width: 100%; height: 100%; background: #000; }
 </style>
 <style>
+/* В кино и музыке перевод и разбор делят место справа от японского текста.
+   На узком экране в обычном режиме эта колонка идёт под текстом и растёт по содержимому. */
+.mu-expl { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; contain: size; }
+.mx-ru, .mx-analysis, .cinema .mu-flow {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: safe center; min-height: 0;
+  overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; overflow-wrap: anywhere; padding: 6px 12px;
+}
+.mx-ru {
+  flex: 1 0 auto; max-height: 55%; text-align: center; text-wrap: balance;
+  font-size: 22px; font-weight: 600; line-height: 1.25;
+}
+.mx-analysis { flex: 2 1 auto; gap: 4px; font-size: 14px; line-height: 1.35; }
+.mx-words { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--muted); }
+.mx-words .jp { color: var(--ink); } .mx-words .tb { font-size: 11px; }
+@media (max-width: 900px) {
+  .mx-ru, .mx-analysis { padding-inline: 10px; }
+  .mx-ru { font-size: 20px; }
+}
+@media (max-width: 640px) {
+  :root:not(.cinema) .mu-expl { contain: none; }
+  :root:not(.cinema) .mx-ru { max-height: none; }
+  :root:not(.cinema) .mu-expl > :empty { display: none; }
+}
 /* Кинозал в обоих оформлениях. Сначала оставляем место для разбора и кнопок,
    затем вписываем экран 16:9 в оставшуюся высоту, не меняя сам плеер. */
 #muCinema { margin-left: auto; }
@@ -793,14 +806,11 @@ main { padding-block: 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
 .cinema .tv-screen { height: 100%; margin: auto; padding: 0; box-shadow: none; }
 .cinema .tv-screen, .cinema .tv-screen #muPlayer, .cinema .tv-screen video { border-radius: 0; }
 .cinema .mu-stage { flex: 1 0 clamp(174px, 26%, 240px); min-height: 0; padding: 8px 8px 0; gap: 8px; }
-.cinema .mu-flow, .cinema .mu-expl {
-  min-height: 0; grid-template-columns: minmax(0, 1fr); align-content: safe center;
-  overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; overflow-wrap: anywhere; padding: 6px 12px;
-}
 .cinema .mu-flow { position: relative; gap: 2px; }
 .cinema .mf-cur { font-size: clamp(21px, 3.6vh, 32px); line-height: 1.65; word-break: normal; }
-.cinema .mu-expl { gap: 4px; line-height: 1.35; }
-.cinema .mx-note { line-height: 1.4; }
+.cinema .mu-expl { gap: 6px; }
+.cinema .mx-ru, .cinema .mx-analysis { padding-block: 5px; }
+.cinema .mx-ru { font-size: clamp(21px, 2.8vh, 26px); }
 .cinema .mu-steps { flex: none; padding: 6px; }
 @media (min-width: 1200px) {
   .cinema .mu-stage { flex-basis: clamp(164px, 23%, 240px); }
@@ -810,8 +820,9 @@ main { padding-block: 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
   .cinema .mu-steps .btn { padding: 6px 8px; font-size: 14px; }
   .cinema .mu-steps .toggle { font-size: 13px; }
   .cinema .mu-stage { gap: 5px; padding: 5px 5px 0; }
-  .cinema .mu-flow, .cinema .mu-expl { padding: 6px 8px; }
-  .cinema .mx-ru { font-size: 17px; }
+  .cinema .mu-flow { padding: 6px 8px; }
+  .cinema .mx-ru, .cinema .mx-analysis { padding: 4px 8px; }
+  .cinema .mx-ru { font-size: 19px; }
 }
 @media (max-width: 720px) {
   .cinema .mu-steps .step-label { display: none; }
@@ -5689,9 +5700,11 @@ function muStage(i) {
     <div class="mf-cur jp">${cur >= 0 ? who(L[cur]) + muFuri(L[cur]) : ''}</div>
     <div class="mf-next jp">${next != null ? muFuri(L[next]) : ''}</div>`;
   const l = L[cur];
-  $('#muExpl').innerHTML = !l ? '<div class="mx-ru">Перевод и разбор появятся здесь вместе со строкой.</div>' :
-    `${l.ru ? `<div class="mx-ru">${esc(l.ru)}</div>` : ''}${l.note ? `<div class="mx-note">${esc(l.note)}</div>` : ''}${l.words?.length ? `<div class="mx-words">${l.words.map(([w, r, m, les]) =>
-      `<span><b class="jp">${esc(w)}</b>${r ? ` <span class="jp">${esc(r)}</span>` : ''} — ${esc(m)}${les ? ` <span class="tb">ур. ${les}</span>` : ''}</span>`).join('')}</div>` : ''}`;
+  const note = l?.note ? `<div class="mx-note">${esc(l.note)}</div>` : '';
+  const words = l?.words?.length ? `<div class="mx-words">${l.words.map(([w, r, m, les]) =>
+    `<span><b class="jp">${esc(w)}</b>${r ? ` <span class="jp">${esc(r)}</span>` : ''} — ${esc(m)}${les ? ` <span class="tb">ур. ${les}</span>` : ''}</span>`).join('')}</div>` : '';
+  $('#muExpl').innerHTML = `<div class="mx-ru">${l ? esc(l.ru || '') : 'Перевод'}</div>
+    <div class="mx-analysis">${l ? note + words : 'Разбор и слова'}</div>`;
   $('#muFlow .mf-cur').classList.add('swap');
   if (document.documentElement.classList.contains('cinema')) muCenterLine();
   $$('#muLines .mu-row').forEach(r => r.classList.toggle('on', +r.dataset.i === cur));
@@ -5699,7 +5712,6 @@ function muStage(i) {
 function muCenterLine() {
   const flow = $('#muFlow'), line = $('.mf-cur', flow);
   flow.scrollTop = line.offsetTop - Math.max(0, (flow.clientHeight - line.offsetHeight) / 2);
-  $('#muExpl').scrollTop = 0;
 }
 function muCinema(on) {
   document.documentElement.classList.toggle('cinema', on);
