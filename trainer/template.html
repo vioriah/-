@@ -2176,14 +2176,50 @@ async function muApi(path, opts = {}, code = '') {
   if (code) headers.set('x-student-code', encodeURIComponent(code.trim()));
   if (opts.body) headers.set('content-type', 'application/json');
   const r = await fetch(PROXY_URL + path, { ...opts, headers });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data?.error?.message || `Ошибка ${r.status}`);
-  return data;
+  if (r.ok) return r.json();
+  const data = await r.json().catch(() => null);
+  throw Object.assign(new Error(data?.error?.message || `Ошибка ${r.status}`), { status: r.status });
 }
+// Повторяем только чтение. Запись преподавателя повторно не отправляем.
+const muNetworkError = 'Нет связи с медиасервером. Проверьте интернет или попробуйте другую сеть.';
+async function muRead(path, valid) {
+  const request = MU.request;
+  for (let attempt = 0; ; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), path === '/music/list' ? 5000 : 15000);
+    try {
+      const data = await muApi(path, { signal: controller.signal, cache: 'no-store' });
+      if (!valid(data)) throw new SyntaxError();
+      return data;
+    } catch (e) {
+      if (request !== MU.request || (e.status && e.status < 500)) throw e;
+      if (attempt) {
+        if (e.status) throw e;
+        throw new Error(e instanceof SyntaxError ? 'Медиасервер вернул неполные данные.' : muNetworkError);
+      }
+    } finally { clearTimeout(timer); }
+    await new Promise(resolve => setTimeout(resolve, 600));
+    if (request !== MU.request) throw new Error('Запрос отменён');
+  }
+}
+// Первый визит при сбое: только названия из открытого каталога на 16.12.2026.
+// После успешной загрузки используем актуальный список, даже если он пуст.
+const muFilms = [
+  ...['Конец приключений', 'Дело-то вовсе не в магии!', 'Магия для убийства'].map((name, i) => ({
+    id: 'frieren-s01e0' + (i + 1), kind: 'film', title: `Фрирен · 0${i + 1}. ${name}`,
+    artist: '葬送のフリーレン · Сезон 1', year: 2023
+  })),
+  { id: 'spirited-away', kind: 'film', title: '千と千尋の神隠し', artist: '宮崎駿', year: 2001 }
+];
+const muValidList = d => Array.isArray(d?.songs) && d.songs.every(x => x?.id && x.title);
 const muShow = which => ['muLib', 'muSong'].forEach(id => { $('#' + id).hidden = id !== which; });
-function muStatus(message) {
-  const status = $('#muStatus');
+function muStatus(message, retry, status = $('#muStatus')) {
   status.textContent = message; status.hidden = !message;
+  if (!retry) return;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Повторить';
+  btn.onclick = retry;
+  status.append(' ', btn);
 }
 async function muLoadList() {
   const request = ++MU.request;
@@ -2191,13 +2227,22 @@ async function muLoadList() {
   muShow('muLib');
   $('#muList').replaceChildren();
   if (inViewer || !PROXY_URL) { muStatus('Этот раздел работает только на сайте тренажёра.'); return; }
-  muStatus('Загружаю список…');
+  const saved = store.get('mediaList');
+  const backup = muValidList(saved) ? saved : MU.kind === 'film' ? { songs: muFilms } : null;
+  if (backup) muList(backup);
+  muStatus(backup ? 'Обновляю список…' : 'Загружаю список…');
   try {
-    const data = await muApi('/music/list');
+    const data = await muRead('/music/list', muValidList);
     if (request !== MU.request) return;
     muList(data);
+    store.set('mediaList', { songs: data.songs.map(({ id, kind, title, artist, year }) => ({ id, kind, title, artist, year })) });
     muStatus('');
-  } catch (e) { if (request === MU.request) muStatus(e.message); }
+  } catch (e) {
+    if (request !== MU.request) return;
+    if (e.status === 401 || e.status === 403) $('#muList').replaceChildren();
+    const note = $('#muList').childElementCount ? ' Показан резервный список.' : '';
+    muStatus(e.message + note, muLoadList);
+  }
 }
 function muList(d) {
   const items = d.songs.filter(x => (x.kind || 'song') === MU.kind);
@@ -2208,10 +2253,16 @@ function muList(d) {
 async function muOpen(id) {
   const request = ++MU.request;
   let s;
-  muStatus('');
-  try { s = await muApi('/music/song/' + encodeURIComponent(id)); }
-  catch (e) { if (request === MU.request) muStatus(e.message); return; }
+  muStatus('Загружаю реплики и перевод…');
+  try {
+    s = await muRead('/music/song/' + encodeURIComponent(id), d => Array.isArray(d?.lines) &&
+      (MU.kind === 'film' ? d.parts?.length && d.parts.every(p => p?.file) : d.yt));
+  } catch (e) {
+    if (request === MU.request) muStatus(e.message, () => muOpen(id));
+    return;
+  }
   if (request !== MU.request) return;
+  muStatus('');
   MU.song = s;
   $('#muCinema').hidden = true;
   $('#muTitle').innerHTML = `<b>${esc(s.title)}</b> <span class="meta">${esc([s.artist, s.year].filter(Boolean).join(' · '))}</span>`;
@@ -2319,7 +2370,7 @@ class FilmPlayer {
 }
 // Ссылки на части фильма подписаны посредником на 6 часов; истекли во время просмотра — берём новые и продолжаем с того же места.
 async function muFilmUrls(s) {
-  const { exp, sig } = await muApi('/music/ticket/' + encodeURIComponent(s.id));
+  const { exp, sig } = await muRead('/music/ticket/' + encodeURIComponent(s.id), d => d?.exp && d.sig);
   return s.parts.map(p => `${PROXY_URL}/film/${encodeURIComponent(s.id)}/${encodeURIComponent(p.file)}?exp=${exp}&sig=${encodeURIComponent(sig)}`);
 }
 // Почему не грузится часть фильма: запрашиваем у посредника первые байты и показываем его ответ.
@@ -2328,14 +2379,16 @@ async function muFilmCheck(url) {
     const r = await fetch(url, { headers: { range: 'bytes=0-1' } });
     if (!r.ok) { const d = await r.json().catch(() => null); return { status: r.status, msg: `Видео не загрузилось (${r.status}): ${d?.error?.message || r.statusText}` }; }
     return { status: r.status, msg: `Хранилище отвечает (${r.status}, ${r.headers.get('content-type') || 'тип не указан'}), но браузер не смог открыть видео: возможно, этот браузер не поддерживает формат файла. Попробуйте Safari или компьютер.` };
-  } catch (e) { return { status: 0, msg: 'Нет связи с посредником: ' + (e.message || e) }; }
+  } catch (e) { return { status: 0, msg: muNetworkError }; }
 }
 async function muFilm(s) {
   const request = MU.request;
   const box = muScreen();
   let urls;
+  const source = $('#muSource'), caption = source.textContent;
+  const retry = () => { source.textContent = caption; muFilm(s); };
   try { urls = await muFilmUrls(s); }
-  catch (e) { if (request === MU.request) $('#muSource').textContent = e.message; return; }
+  catch (e) { if (request === MU.request) muStatus(e.message, retry, source); return; }
   if (request !== MU.request) return;
   const p = MU.player = new FilmPlayer(box, urls);
   $('#muCinema').hidden = false;
@@ -2343,11 +2396,16 @@ async function muFilm(s) {
   p.onError = async () => {
     const at = p.v.currentTime, playing = !p.v.paused;
     const { status, msg } = await muFilmCheck(p.urls[p.part]);
+    if (request !== MU.request || MU.player !== p) return;
     if (status === 403 && !renewed) {   // подпись устарела — один раз берём новую
       renewed = true;
-      try { p.urls = await muFilmUrls(s); p.load(p.part, at, playing); return; } catch (e) { $('#muSource').textContent = e.message; return; }
+      try {
+        const fresh = await muFilmUrls(s);
+        if (request === MU.request && MU.player === p) { p.urls = fresh; p.load(p.part, at, playing); }
+      } catch (e) { if (request === MU.request && MU.player === p) muStatus(e.message, retry, source); }
+      return;
     }
-    if (MU.player === p) $('#muSource').textContent = msg;
+    muStatus(msg, () => { source.textContent = caption; p.load(p.part, at, playing); }, source);
   };
   clearInterval(MU.timer); MU.timer = setInterval(muTick, 250);
 }
