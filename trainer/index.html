@@ -787,6 +787,7 @@ main { padding-block: 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
   :root:not(.cinema) .mx-ru { max-height: none; }
   :root:not(.cinema) .mu-expl > :empty { display: none; }
 }
+#muFormat { justify-content: center; }
 .tv-screen { position: relative; }
 .film-prompt {
   position: absolute; inset: 10px; z-index: 1; display: flex; flex-direction: column;
@@ -1132,6 +1133,10 @@ main { padding-block: 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
           <div class="tv-side" aria-hidden="true"><i class="tv-knob"></i><i class="tv-knob"></i><span class="tv-grille"></span><span class="tv-led"></span></div>
         </div>
         <div class="tv-feet" aria-hidden="true"></div>
+      </div>
+      <div class="row" id="muFormat" hidden>
+        <span class="note" id="muFormatLabel"></span>
+        <button type="button" class="btn" id="muSwitch"></button>
       </div>
       <div class="mu-stage">
         <div class="mu-flow" id="muFlow" aria-live="polite"></div>
@@ -5798,6 +5803,314 @@ function muScreen() {
   try { MU.player?.pauseVideo?.(); MU.player?.destroy?.(); } catch { /* плеер уже закрыт */ }
   MU.player = null; $('.tv-screen').innerHTML = '<div id="muPlayer"></div>'; return $('#muPlayer');
 }
+// MOV с длинными частями. Читаем индекс moov и нужные диапазоны, упаковываем
+// исходные кадры и звук в fMP4 для MediaSource. Нет перекодирования и стороннего CDN.
+const movieMP4 = (() => {
+  const view = b => new DataView(b.buffer, b.byteOffset, b.length);
+  const int = (b, i) => view(b).getUint32(i);
+  const wide = (b, i) => int(b, i) * 4294967296 + int(b, i + 4);
+  const text = (b, i) => String.fromCharCode(...b.subarray(i, i + 4));
+  const ascii = s => new TextEncoder().encode(s);
+  function check(ok) { if (!ok) throw new Error('MOV'); }
+  function join(...parts) {
+    const b = new Uint8Array(parts.reduce((len, p) => len + p.length, 0));
+    let pos = 0;
+    for (const p of parts) { b.set(p, pos); pos += p.length; }
+    return b;
+  }
+  function words(...a) {
+    const b = new Uint8Array(4 * a.length), dv = view(b);
+    a.forEach((x, i) => dv.setUint32(4 * i, x));
+    return b;
+  }
+  const box = (type, ...parts) => join(words(8 + parts.reduce((n, p) => n + p.length, 0)), ascii(type), ...parts);
+  function children(b, from = 8) {
+    const out = [];
+    for (let i = from; i + 8 <= b.length;) {
+      const len = int(b, i);
+      check(len >= 8 && i + len <= b.length && out.length < 1000);
+      out.push(b.subarray(i, i + len)); i += len;
+    }
+    return out;
+  }
+  const find = (b, type, from) => children(b, from).find(c => text(c, 4) === type);
+  const MiB = 1024 * 1024;
+
+  // Ограничиваем объём каждого запроса, даже если хранилище проигнорировало Range.
+  async function read(url, from, len, signal) {
+    check(Number.isSafeInteger(from) && from >= 0 && len > 0 && len <= 32 * MiB);
+    const out = new Uint8Array(len);
+    let pos = 0, block = MiB, retry = false;
+    while (pos < len) {
+      const start = from + pos, end = Math.min(start + block, from + len) - 1;
+      const ctl = new AbortController(), stop = () => ctl.abort();
+      if (signal.aborted) throw new Error('cancel');
+      signal.addEventListener('abort', stop, { once: true });
+      const timeout = setTimeout(stop, 9000);
+      try {
+        const r = await fetch(url, { headers: { Range: `bytes=${start}-${end}` }, signal: ctl.signal, cache: 'no-store' });
+        const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(r.headers.get('content-range') || '');
+        if (r.status !== 206 || !range || +range[1] !== start || +range[2] !== Math.min(end, +range[3] - 1)) {
+          ctl.abort(); throw Object.assign(new Error('Range'), { status: r.status });
+        }
+        const chunk = new Uint8Array(await r.arrayBuffer());
+        check(chunk.length === +range[2] - start + 1);
+        out.set(chunk, pos); pos += chunk.length;
+        if (from + pos === +range[3]) break;
+        retry = false;
+      } catch (e) {
+        if (signal.aborted || retry || e.status) throw e;
+        retry = true; block = 128 * 1024;
+      } finally { clearTimeout(timeout); signal.removeEventListener('abort', stop); }
+    }
+    return out.subarray(0, pos);
+  }
+  async function index(url, signal) {
+    let at = 0, start = 0, bytes;
+    for (let n = 0; n < 32; n++) {
+      if (!bytes || at - start + 16 > bytes.length) { start = at; bytes = await read(url, at, 32768, signal); }
+      const pos = at - start, size = int(bytes, pos), len = size === 1 ? wide(bytes, pos + 8) : size;
+      check(len >= 8 && Number.isSafeInteger(len));
+      if (text(bytes, pos + 4) === 'moov') {
+        check(size !== 1 && len <= 16 * MiB);
+        const head = bytes.subarray(pos, pos + len);
+        return head.length === len ? head : join(head, await read(url, at + head.length, len - head.length, signal));
+      }
+      at += len;  // mdat может занимать гигабайты, переходим сразу к следующему атому.
+    }
+    throw new Error('moov');
+  }
+  function track(moov, trak, video) {
+    const mvhd = find(moov, 'mvhd'), tkhd = find(trak, 'tkhd'), mdia = find(trak, 'mdia');
+    const mdhd = find(mdia, 'mdhd'), minf = find(mdia, 'minf'), tbl = find(minf, 'stbl');
+    const id = int(tkhd, tkhd[8] ? 28 : 20), scale = int(mdhd, mdhd[8] ? 28 : 20);
+    const stsd = find(tbl, 'stsd'), stsz = find(tbl, 'stsz'), stsc = find(tbl, 'stsc');
+    let entry = children(stsd, 16)[0], codec = text(entry, 4);
+    if (video) {
+      check(codec === 'avc1' || codec === 'hvc1' || codec === 'hev1');
+      if (codec === 'avc1') {
+        const config = find(entry, 'avcC', 86);
+        codec += '.' + Array.from(config.subarray(9, 12), x => x.toString(16).padStart(2, '0')).join('');
+      } else {
+        const config = find(entry, 'hvcC', 86);
+        const profile = config[9], tier = profile & 32 ? 'H' : 'L';
+        const compat = parseInt(int(config, 10).toString(2).padStart(32, '0').split('').reverse().join(''), 2);
+        const flags = Array.from(config.subarray(14, 20), x => x.toString(16).padStart(2, '0'));
+        while (flags[flags.length - 1] === '00') flags.pop();
+        codec += '.' + [' ABC'[profile >> 6].trim() + (profile & 31), compat.toString(16), tier + config[20], ...flags].join('.');
+      }
+    } else {
+      check(codec === 'mp4a');
+      const offset = [36, 52][view(entry).getUint16(16)];
+      check(offset);
+      const wave = find(entry, 'wave', offset);
+      const esds = find(entry, 'esds', offset) || (wave && find(wave, 'esds'));
+      check(esds);
+      const header = entry.slice(8, 36);
+      header.fill(0, 8, 16); // QuickTime sound entry v1 → ISO audio sample entry
+      entry = box('mp4a', header, esds);
+      codec = 'mp4a.40.2';
+    }
+    const count = int(stsz, 16), fixed = int(stsz, 12);
+    check(scale && count > 0 && count <= 900000 && (fixed || stsz.length >= 20 + count * 4));
+    const sizes = new Uint32Array(count), offsets = new Float64Array(count), times = new Float64Array(count + 1);
+    const cts = new Int32Array(count), keys = new Uint8Array(count);
+    const chunks = find(tbl, 'stco') || find(tbl, 'co64'), big = text(chunks, 4) === 'co64';
+    let sample = 0, row = 16;
+    for (let c = 1; c <= int(chunks, 12); c++) {
+      if (row + 12 < stsc.length && c === int(stsc, row + 12)) row += 12;
+      const n = int(stsc, row + 4);
+      check(n && sample + n <= count && int(stsc, row + 8) === 1);
+      let off = big ? wide(chunks, 16 + (c - 1) * 8) : int(chunks, 16 + (c - 1) * 4);
+      for (let k = 0; k < n; k++, sample++) {
+        offsets[sample] = off;
+        sizes[sample] = fixed || int(stsz, 20 + sample * 4); off += sizes[sample];
+      }
+    }
+    check(sample === count);
+    const stss = find(tbl, 'stss');
+    if (video && stss) for (let k = 0; k < int(stss, 12); k++) keys[int(stss, 16 + k * 4) - 1] = 1;
+    else keys.fill(1);
+    for (const name of ['stts', 'ctts']) {
+      const t = find(tbl, name);
+      if (!t && name === 'ctts') continue;
+      let j = 0;
+      for (let k = 0; k < int(t, 12); k++) {
+        const end = j + int(t, 16 + 8 * k), value = int(t, 20 + 8 * k);
+        check(end <= count);
+        for (; j < end; j++) {
+          if (name === 'stts') times[j + 1] = times[j] + value;
+          else cts[j] = value;
+        }
+      }
+      check(j === count);
+    }
+    const edts = find(trak, 'edts'), edit = edts && find(edts, 'elst');
+    let shift = cts[0] / scale;
+    if (edit && int(edit, 12) === 1) {
+      const start = edit[8] ? wide(edit, 24) : int(edit, 20);
+      if (start < scale && (!video || Math.abs(start - cts[0]) < scale / 25)) shift = start / scale;
+    }
+    const table = box('stbl', box('stsd', words(0, 1), entry), box('stts', words(0, 0)),
+      box('stsc', words(0, 0)), box('stsz', words(0, 0, 0)), box('stco', words(0, 0)));
+    const dinf = box('dinf', box('dref', words(0, 1), box('url ', words(1))));
+    const info = box('minf', find(minf, video ? 'vmhd' : 'smhd'), dinf, table);
+    const handler = box('hdlr', words(0, 0), ascii(video ? 'vide' : 'soun'), words(0, 0, 0), new Uint8Array(1));
+    const stream = box('trak', tkhd, box('mdia', mdhd, handler, info));
+    const init = join(box('ftyp', ascii('iso6'), words(1), ascii('iso6isommp41')),
+      box('moov', mvhd, stream, box('mvex', box('trex', words(0, id, 1, 0, 0, 0)))));
+    return { id, init, scale, shift, count, sizes, offsets, times, cts, keys, mime: `${video ? 'video' : 'audio'}/mp4; codecs="${codec}"` };
+  }
+  function parse(moov) {
+    const traks = children(moov).filter(b => text(b, 4) === 'trak');
+    const get = type => traks.find(t => text(find(find(t, 'mdia'), 'hdlr'), 16) === type);
+    const v = track(moov, get('vide'), true), a = get('soun') && track(moov, get('soun'), false);
+    const tracks = a ? [v, a] : [v], cuts = [{ at: 0, start: [0, 0] }];
+    const mv = find(moov, 'mvhd'), duration = (mv[8] ? wide(mv, 32) : int(mv, 24)) / int(mv, mv[8] ? 28 : 20);
+    check(duration > 0 && Number.isFinite(duration));
+    let j = 0;
+    for (let i = 1; i < v.count; i++) {
+      if (!v.keys[i]) continue;
+      const at = (v.times[i] + v.cts[i]) / v.scale - v.shift;
+      if (at < cuts[cuts.length - 1].at + 3 || at >= duration - 0.2) continue;
+      if (a) while (j < a.count && a.times[j] / a.scale - a.shift < at) j++;
+      cuts.push({ at, start: [i, j] });
+    }
+    cuts.push({ at: duration, start: tracks.map(t => t.count) });
+    return { tracks, cuts, duration };
+  }
+
+  function fragment(t, i, end, seq, data, from) {
+    const count = end - i, rows = new Uint8Array(count * 16), dv = view(rows);
+    let size = 0;
+    for (let k = i; k < end; k++) {
+      const p = 16 * (k - i);
+      dv.setUint32(p, t.times[k + 1] - t.times[k]); dv.setUint32(p + 4, t.sizes[k]);
+      dv.setUint32(p + 8, t.keys[k] ? 0x2000000 : 0x1010000); dv.setInt32(p + 12, t.cts[k]);
+      size += t.sizes[k];
+    }
+    const dts = t.times[i];
+    const traf = box('traf', box('tfhd', words(0x20000, t.id)), box('tfdt', words(0x1000000, Math.floor(dts / 4294967296), dts)),
+      box('trun', words(0x1000f01, count, 0), rows));
+    const moof = box('moof', box('mfhd', words(0, seq)), traf);
+    view(moof).setUint32(moof.length - rows.length - 4, moof.length + 8);
+    check(size <= 32 * MiB);
+    const out = new Uint8Array(moof.length + 8 + size);
+    out.set(moof); out.set(words(8 + size), moof.length); out.set(ascii('mdat'), moof.length + 4);
+    let pos = moof.length + 8;
+    for (let k = i; k < end; k++) {
+      const start = t.offsets[k] - from, stop = start + t.sizes[k];
+      check(start >= 0 && stop <= data.length);
+      out.set(data.subarray(start, stop), pos); pos += t.sizes[k];
+    }
+    return out;
+  }
+  async function segment(url, meta, n, signal) {
+    const spans = meta.tracks.map((t, k) => {
+      const i = meta.cuts[n].start[k], end = meta.cuts[n + 1].start[k];
+      check(end > i);
+      return { t, i, end, lo: t.offsets[i], hi: t.offsets[end - 1] + t.sizes[end - 1] };
+    });
+    const lo = Math.min(...spans.map(p => p.lo)), hi = Math.max(...spans.map(p => p.hi));
+    // Отдельно читаем дорожки, если звук и видео хранятся в разных областях файла.
+    const shared = hi - lo <= spans.reduce((s, p) => s + p.hi - p.lo, 0) + MiB;
+    const data = shared && await read(url, lo, hi - lo, signal), output = [];
+    for (const p of spans) {
+      const b = shared ? data : await read(url, p.lo, p.hi - p.lo, signal);
+      output.push(fragment(p.t, p.i, p.end, n + 1, b, shared ? lo : p.lo));
+    }
+    return output;
+  }
+  return { index, parse, segment };
+})();
+
+// Одновременно в памяти только текущий фрагмент и небольшой буфер воспроизведения.
+class MovieStream {
+  constructor(v, url, fail) {
+    const Source = globalThis.ManagedMediaSource || globalThis.MediaSource;
+    this.stage = 'подключение';
+    this.v = v; this.url = url; this.ms = new Source(); this.life = new AbortController();
+    const { signal } = this.life;
+    const start = () => this.init().catch(e => { if (!signal.aborted) fail(e); });
+    this.ms.addEventListener('sourceopen', start, { once: true, signal });
+    this.ms.addEventListener('startstreaming', () => this.wake?.(), { signal });
+    v.addEventListener('seeking', () => {
+      if (!this.ahead()) { this.seek = true; this.reading?.abort(); }
+      this.wake?.();
+    }, { signal });
+    for (const event of ['timeupdate', 'play', 'waiting']) v.addEventListener(event, () => this.wake?.(), { signal });
+    v.disableRemotePlayback = true;
+    this.objectURL = URL.createObjectURL(this.ms);
+    v.src = this.objectURL;
+  }
+  destroy() {
+    this.life.abort(); this.reading?.abort(); this.wake?.();
+    URL.revokeObjectURL(this.objectURL); this.v.disableRemotePlayback = false;
+  }
+  ahead() {
+    const { buffered, currentTime } = this.v;
+    for (let i = 0; i < buffered.length; i++) {
+      if (buffered.start(i) <= currentTime + .05 && currentTime < buffered.end(i)) return buffered.end(i) - currentTime;
+    }
+    return 0;
+  }
+  update(b, write) {
+    return new Promise((resolve, reject) => {
+      const done = e => {
+        b.onupdateend = b.onerror = b.onabort = null;
+        if (e.type === 'updateend') resolve(); else reject(new Error('SourceBuffer'));
+      };
+      b.onupdateend = b.onerror = b.onabort = done;
+      write();
+    });
+  }
+  async init() {
+    const { signal } = this.life, v = this.v, ms = this.ms;
+    this.stage = 'чтение индекса';
+    const index = await movieMP4.index(this.url, signal);
+    this.stage = 'формат дорожек';
+    const meta = movieMP4.parse(index);
+    this.stage = 'подключение дорожек';
+    const { tracks, duration, cuts } = meta;
+    if (signal.aborted) return;
+    const buffers = tracks.map(t => ms.addSourceBuffer(t.mime));
+    ms.duration = this.duration = duration;
+    await Promise.all(buffers.map((b, k) => {
+      b.timestampOffset = -tracks[k].shift;
+      return this.update(b, () => b.appendBuffer(tracks[k].init));
+    }));
+    let next = 0;
+    while (!signal.aborted) {
+      if (this.seek) {
+        this.seek = false;
+        const after = cuts.findIndex(c => c.at > v.currentTime);
+        next = after < 0 ? cuts.length - 1 : Math.max(0, after - 1);
+      }
+      const ahead = this.ahead();
+      if (next === cuts.length - 1 && ms.readyState === 'open') ms.endOfStream();
+      if (next === cuts.length - 1 || ahead > 16 || (ahead > 1 && (v.paused || ms.streaming === false))) {
+        await new Promise(resolve => { this.wake = resolve; });
+        this.wake = null;
+        continue;
+      }
+      this.stage = 'загрузка фрагмента';
+      this.reading = new AbortController();
+      let chunks;
+      try { chunks = await movieMP4.segment(this.url, meta, next, this.reading.signal); }
+      catch (e) { if (this.reading.signal.aborted) continue; throw e; }
+      if (signal.aborted || this.seek) continue;
+      this.stage = 'воспроизведение фрагмента';
+      await Promise.all(buffers.map(async (b, k) => {
+        const at = v.currentTime;
+        if (b.buffered.length && b.buffered.start(0) < at - 40) await this.update(b, () => b.remove(0, at - 24));
+        if (b.buffered.length && b.buffered.end(b.buffered.length - 1) > at + 60) await this.update(b, () => b.remove(at + 40, duration + 1));
+        if (!signal.aborted && !this.seek) await this.update(b, () => b.appendBuffer(chunks[k]));
+      }));
+      next++;
+    }
+  }
+}
+
 // Один <video> для всего фильма. Не загружаем соседние части в скрытых плеерах:
 // при переходе по реплике выясняем длительности по пути, по одной.
 class FilmPlayer {
@@ -5807,15 +6120,16 @@ class FilmPlayer {
     box.innerHTML = '<video playsinline controls preload="none"></video>';
     const v = this.v = $('video', box);
     v.onloadedmetadata = () => {
-      if (!v.readyState || !Number.isFinite(v.duration)) return;
-      this.dur[this.part] = v.duration;
+      const duration = this.stream?.duration || v.duration;
+      if (!v.readyState || !Number.isFinite(duration)) return;
+      this.dur[this.part] = duration;
       const at = this.pending || 0;
-      if (at >= v.duration && this.part + 1 < this.urls.length) {
-        this.load(this.part + 1, at - v.duration, this.wantPlay);
+      if (at >= duration && this.part + 1 < this.urls.length) {
+        this.load(this.part + 1, at - duration, this.wantPlay);
         return;
       }
       this.pending = null;
-      if (at) v.currentTime = Math.min(at, v.duration);
+      if (at) v.currentTime = Math.min(at, duration);
       v.playbackRate = this.rate;
     };
     v.onended = () => {
@@ -5837,8 +6151,19 @@ class FilmPlayer {
       if (!v.paused && v.currentTime >= this.stableAt) this.retried = false;
     };
     v.onerror = () => { if (v.error) this.recover(); };
+    this.mov = urls.every(u => /\.mov(?:\?|$)/i.test(u)) && !!(globalThis.ManagedMediaSource || globalThis.MediaSource);
+    if (this.mov) {
+      // На телефоне сразу выбираем поток MP4, на компьютере прежде пробуем исходный MOV.
+      this.mp4 = !!globalThis.ManagedMediaSource || matchMedia('(pointer: coarse)').matches;
+      $('#muFormat').hidden = false;
+      $('#muSwitch').onclick = () => {
+        this.switched = this.retried = false;
+        this.mp4 = !this.mp4;
+        this.load(this.part, this.pending ?? (v.currentTime || this.lastTime), true);
+      };
+    }
     this.load(0, 0, false);
-    muStatus('', () => this.playVideo(), panel, '▶ Смотреть');
+    if (!this.mp4) muStatus('', () => this.playVideo(), panel, '▶ Смотреть');
   }
   watch() {
     clearTimeout(this.wait);
@@ -5849,6 +6174,7 @@ class FilmPlayer {
   offset(i) { let s = 0; for (let k = 0; k < i; k++) s += this.dur[k] || 0; return s; }
   cancel() {
     this.serial++;
+    this.stream?.destroy(); this.stream = null;
     clearTimeout(this.wait); this.check?.abort(); this.checking = false;
   }
   destroy() {
@@ -5856,14 +6182,23 @@ class FilmPlayer {
     const v = this.v;
     v.onloadedmetadata = v.onended = v.onplay = v.onwaiting = v.onpause = v.onplaying = v.ontimeupdate = v.onerror = null;
     v.pause(); v.removeAttribute('src'); v.load();
+    if (this.mov) { $('#muFormat').hidden = true; $('#muSwitch').onclick = null; }
     this.panel.remove();
   }
   load(i, at, play) {
     this.cancel();
-    if (i !== this.part) this.retried = false;
+    if (i !== this.part) this.switched = this.retried = false;
     this.part = i; this.pending = this.lastTime = at; this.wantPlay = play;
     this.v.preload = play || at ? 'metadata' : 'none';
-    this.v.src = this.urls[i];
+    if (this.mov) {
+      $('#muFormatLabel').textContent = this.mp4 ? 'MP4 · по фрагментам' : 'Оригинал · MOV';
+      $('#muFormatLabel').title = '';
+      $('#muSwitch').textContent = this.mp4 ? 'Смотреть в MOV' : 'Смотреть в MP4';
+    }
+    if (this.mp4) {
+      this.v.removeAttribute('src'); this.v.load();
+      if (!play) muStatus('', () => this.playVideo(), this.panel, '▶ Смотреть');
+    } else this.v.src = this.urls[i];
     if (play) this.playVideo();
   }
   getCurrentTime() { return this.offset(this.part) + (this.pending ?? this.v.currentTime); }
@@ -5879,7 +6214,14 @@ class FilmPlayer {
     // В Safari запуск со звуком вызываем в самом нажатии, не после await или loadedmetadata.
     const v = this.v, serial = this.serial;
     this.wantPlay = true;
-    muStatus('', null, this.panel);
+    if (this.mp4 && !this.stream) {
+      try {
+        this.stream = new MovieStream(v, this.urls[this.part], () => {
+          if (serial === this.serial) this.recover();
+        });
+      } catch { this.recover(); return; }
+    }
+    muStatus(this.mp4 && !v.readyState ? 'Готовлю видео…' : '', null, this.panel);
     this.watch();
     v.play().catch(e => {
       if (serial !== this.serial || !this.wantPlay) return;
@@ -5910,6 +6252,16 @@ class FilmPlayer {
       this.retried = false;
       this.load(part, at, true);
     };
+    if (this.mov && !this.switched && (result.status === 206 || result.status === 0)) {
+      // У разных браузеров отличаются поддержка QuickTime и MediaSource.
+      const stage = this.stream?.stage;
+      this.switched = true;
+      this.mp4 = !this.mp4;
+      this.load(part, at, this.wantPlay);
+      if (stage) $('#muFormatLabel').title = 'Переход на MOV. Сбой MP4 (' + stage + ').';
+      if (!this.wantPlay) muStatus('', () => this.playVideo(), this.panel, '▶ Продолжить');
+      return;
+    }
     if (!this.retried && ![401, 404, 429].includes(result.status)) {
       this.retried = true;
       try {
