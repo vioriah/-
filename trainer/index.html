@@ -787,6 +787,15 @@ main { padding-block: 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
   :root:not(.cinema) .mx-ru { max-height: none; }
   :root:not(.cinema) .mu-expl > :empty { display: none; }
 }
+.tv-screen { position: relative; }
+.film-prompt {
+  position: absolute; inset: 10px; z-index: 1; display: flex; flex-direction: column;
+  justify-content: safe center; align-items: center; gap: 8px; overflow: auto;
+  border-radius: 14px; padding: 8px; background: #080710ed; color: #fff;
+  font: 14px/1.35 system-ui, sans-serif; text-align: center; overflow-wrap: anywhere;
+}
+.film-prompt .btn { flex: none; min-height: 44px; padding-inline: 20px; font: 600 16px/1.3 var(--f-ui); }
+.plain .film-prompt, .cinema .film-prompt { inset: 0; border-radius: 0; }
 /* Кинозал в обоих оформлениях. Сначала оставляем место для разбора и кнопок,
    затем вписываем экран 16:9 в оставшуюся высоту, не меняя сам плеер. */
 #muCinema { margin-left: auto; }
@@ -5665,11 +5674,11 @@ const muFilms = [
 ];
 const muValidList = d => Array.isArray(d?.songs) && d.songs.every(x => x?.id && x.title);
 const muShow = which => ['muLib', 'muSong'].forEach(id => { $('#' + id).hidden = id !== which; });
-function muStatus(message, retry, status = $('#muStatus')) {
-  status.textContent = message; status.hidden = !message;
+function muStatus(message, retry, status = $('#muStatus'), label = 'Повторить') {
+  status.textContent = message; status.hidden = !message && !retry;
   if (!retry) return;
   const btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Повторить';
+  btn.type = 'button'; btn.className = 'btn primary'; btn.textContent = label;
   btn.onclick = retry;
   status.append(' ', btn);
 }
@@ -5767,7 +5776,8 @@ function muCenterLine() {
 function muCinema(on) {
   document.documentElement.classList.toggle('cinema', on);
   if (on) muCenterLine();
-  $(on ? '#muPlayer video' : '#muCinema').focus({ preventScroll: true });
+  const target = on ? $('.film-prompt:not([hidden]) button') || $('#muPlayer video') : $('#muCinema');
+  target?.focus({ preventScroll: true });
 }
 function muStep(d) {
   const order = muSing(), pos = order.indexOf(MU.cur), i = order[Math.min(order.length - 1, Math.max(0, pos + d))];
@@ -5788,77 +5798,175 @@ function muScreen() {
   try { MU.player?.pauseVideo?.(); MU.player?.destroy?.(); } catch { /* плеер уже закрыт */ }
   MU.player = null; $('.tv-screen').innerHTML = '<div id="muPlayer"></div>'; return $('#muPlayer');
 }
-// Фильм из нескольких частей: один <video>, части идут подряд, время общее для всего фильма —
-// снаружи он выглядит как плеер YouTube (getCurrentTime, seekTo…), поэтому синхронизация строк та же.
+// Один <video> для всего фильма. Не загружаем соседние части в скрытых плеерах:
+// при переходе по реплике выясняем длительности по пути, по одной.
 class FilmPlayer {
-  constructor(box, urls) {
-    this.urls = urls; this.dur = urls.map(() => null); this.part = 0; this.rate = 1; this.onError = null;
-    box.innerHTML = '<video playsinline controls preload="metadata"></video>';
-    this.v = $('video', box);
-    this.v.addEventListener('loadedmetadata', () => { this.dur[this.part] = this.v.duration; });
-    this.v.addEventListener('ended', () => { if (this.part < this.urls.length - 1) this.load(this.part + 1, 0, true); });
-    this.v.addEventListener('error', () => this.onError?.());
-    // iPad не всегда сообщает об ошибке: если после «Пуск» за 15 с не пришли даже сведения о видео — проверяем связь.
-    this.v.addEventListener('play', () => { clearTimeout(this.wait); this.wait = setTimeout(() => { if (this.v.readyState < 1) this.onError?.(); }, 15000); });
-    urls.forEach((u, i) => { if (!i) return; const m = document.createElement('video'); m.preload = 'metadata'; m.muted = true;
-      m.onloadedmetadata = () => { this.dur[i] = m.duration; m.removeAttribute('src'); m.load(); }; m.src = u; });
+  constructor(box, urls, panel) {
+    this.urls = urls; this.dur = []; this.part = 0; this.rate = 1; this.panel = panel;
+    this.serial = 0; this.retried = false; this.wantPlay = false;
+    box.innerHTML = '<video playsinline controls preload="none"></video>';
+    const v = this.v = $('video', box);
+    v.onloadedmetadata = () => {
+      if (!v.readyState || !Number.isFinite(v.duration)) return;
+      this.dur[this.part] = v.duration;
+      const at = this.pending || 0;
+      if (at >= v.duration && this.part + 1 < this.urls.length) {
+        this.load(this.part + 1, at - v.duration, this.wantPlay);
+        return;
+      }
+      this.pending = null;
+      if (at) v.currentTime = Math.min(at, v.duration);
+      v.playbackRate = this.rate;
+    };
+    v.onended = () => {
+      if (this.part + 1 < this.urls.length) this.load(this.part + 1, 0, true);
+    };
+    v.onplay = () => { this.wantPlay = true; this.watch(); };
+    v.onwaiting = () => { if (!v.paused) this.watch(); };
+    v.onpause = () => {
+      if (!v.error && !this.checking && v.paused) { this.wantPlay = false; clearTimeout(this.wait); }
+    };
+    v.onplaying = () => {
+      clearTimeout(this.wait); this.check?.abort(); this.checking = false;
+      muStatus('', null, panel);
+      // Не зацикливаем перезагрузку при обрывах сразу после старта.
+      this.stableAt = v.currentTime + 5;
+    };
+    v.ontimeupdate = () => {
+      if (!v.error && v.readyState) this.lastTime = v.currentTime;
+      if (!v.paused && v.currentTime >= this.stableAt) this.retried = false;
+    };
+    v.onerror = () => { if (v.error) this.recover(); };
     this.load(0, 0, false);
+    muStatus('', () => this.playVideo(), panel, '▶ Смотреть');
+  }
+  watch() {
+    clearTimeout(this.wait);
+    this.wait = setTimeout(() => {
+      if (this.wantPlay && this.v.readyState < 3) this.recover();
+    }, 15000);
   }
   offset(i) { let s = 0; for (let k = 0; k < i; k++) s += this.dur[k] || 0; return s; }
-  load(i, at, play) {
-    this.part = i; this.v.src = this.urls[i];
-    this.v.addEventListener('loadedmetadata', () => { if (at) this.v.currentTime = at; this.v.playbackRate = this.rate; if (play) this.v.play().catch(() => {}); }, { once: true });
+  cancel() {
+    this.serial++;
+    clearTimeout(this.wait); this.check?.abort(); this.checking = false;
   }
-  getCurrentTime() { return this.offset(this.part) + (this.v.currentTime || 0); }
+  destroy() {
+    this.cancel();
+    const v = this.v;
+    v.onloadedmetadata = v.onended = v.onplay = v.onwaiting = v.onpause = v.onplaying = v.ontimeupdate = v.onerror = null;
+    v.pause(); v.removeAttribute('src'); v.load();
+    this.panel.remove();
+  }
+  load(i, at, play) {
+    this.cancel();
+    if (i !== this.part) this.retried = false;
+    this.part = i; this.pending = this.lastTime = at; this.wantPlay = play;
+    this.v.preload = play || at ? 'metadata' : 'none';
+    this.v.src = this.urls[i];
+    if (play) this.playVideo();
+  }
+  getCurrentTime() { return this.offset(this.part) + (this.pending ?? this.v.currentTime); }
   getPlayerState() { return this.v.paused ? 2 : 1; }
   seekTo(t) {
     let i = 0; while (i < this.urls.length - 1 && this.dur[i] != null && t >= this.offset(i + 1)) i++;
     const at = Math.max(0, t - this.offset(i));
-    if (i === this.part) this.v.currentTime = at; else this.load(i, at, !this.v.paused);
+    if (i !== this.part || this.v.error || this.checking) this.load(i, at, !this.v.paused);
+    else if (this.v.readyState) this.lastTime = this.v.currentTime = at;
+    else this.pending = at;
   }
-  playVideo() { this.v.play().catch(() => {}); }
-  pauseVideo() { this.v.pause(); }
+  playVideo() {
+    // В Safari запуск со звуком вызываем в самом нажатии, не после await или loadedmetadata.
+    const v = this.v, serial = this.serial;
+    this.wantPlay = true;
+    muStatus('', null, this.panel);
+    this.watch();
+    v.play().catch(e => {
+      if (serial !== this.serial || !this.wantPlay) return;
+      if (e.name === 'NotAllowedError' || (e.name === 'AbortError' && !v.error)) {
+        this.pauseVideo();
+        muStatus('', () => this.playVideo(), this.panel, '▶ Продолжить');
+      } else this.recover();
+    });
+  }
+  pauseVideo() { this.wantPlay = false; clearTimeout(this.wait); this.v.pause(); }
   setPlaybackRate(r) { this.rate = r; this.v.playbackRate = r; }
+  async recover() {
+    if (this.checking) return;
+    this.checking = true;
+    clearTimeout(this.wait);
+    const serial = this.serial, part = this.part;
+    const at = this.pending ?? (this.v.currentTime || this.lastTime);
+    const check = this.check = new AbortController();
+    const active = () => serial === this.serial && this.checking;
+    muStatus('Проверяю видео…', null, this.panel);
+    const result = await muFilmCheck(this.urls[part], check);
+    if (!active()) return;
+    const code = this.v.error?.code;
+    let message = result.status === 206 && code === 3 ? 'Браузер не смог декодировать видео.' : result.msg;
+    if (result.status === 206 && code) message += ' (видео ' + code + ')';
+    const retry = () => {
+      if (serial !== this.serial) return;
+      this.retried = false;
+      this.load(part, at, true);
+    };
+    if (!this.retried && ![401, 404, 429].includes(result.status)) {
+      this.retried = true;
+      try {
+        if (result.status === 403) {
+          const fresh = await muFilmUrls(MU.song);
+          if (!active()) return;
+          this.urls = fresh;
+        }
+        // Новый запрос обходит неудачный ответ в медиакэше. Подпись и срок не меняем.
+        const url = new URL(this.urls[part]);
+        url.searchParams.set('retry', Date.now());
+        this.urls[part] = url.href;
+        if (result.status) this.v.crossOrigin = 'anonymous';
+        if (this.wantPlay) { this.load(part, at, true); return; }
+      } catch (e) { message = e.message; }
+    }
+    if (active()) {
+      if (this.urls.length > 1) message = `Часть ${part + 1}. ${message}`;
+      muStatus(message, retry, this.panel);
+    }
+  }
 }
-// Ссылки на части фильма подписаны посредником на 6 часов; истекли во время просмотра — берём новые и продолжаем с того же места.
+// Ссылки на части фильма подписаны посредником на 6 часов.
 async function muFilmUrls(s) {
   const { exp, sig } = await muRead('/music/ticket/' + encodeURIComponent(s.id), d => d?.exp && d.sig);
   return s.parts.map(p => `${PROXY_URL}/film/${encodeURIComponent(s.id)}/${encodeURIComponent(p.file)}?exp=${exp}&sig=${encodeURIComponent(sig)}`);
 }
-// Почему не грузится часть фильма: запрашиваем у посредника первые байты и показываем его ответ.
-async function muFilmCheck(url) {
+// Проверяем тот же короткий диапазон, с которого может начать Safari. Не скачиваем весь файл при ответе 200.
+async function muFilmCheck(url, controller) {
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const r = await fetch(url, { headers: { range: 'bytes=0-1' } });
-    if (!r.ok) { const d = await r.json().catch(() => null); return { status: r.status, msg: `Видео не загрузилось (${r.status}): ${d?.error?.message || r.statusText}` }; }
-    return { status: r.status, msg: `Хранилище отвечает (${r.status}, ${r.headers.get('content-type') || 'тип не указан'}), но браузер не смог открыть видео: возможно, этот браузер не поддерживает формат файла. Попробуйте Safari или компьютер.` };
-  } catch (e) { return { status: 0, msg: muNetworkError }; }
+    const r = await fetch(url, { headers: { range: 'bytes=0-1' }, cache: 'no-store', signal: controller.signal });
+    if (!r.ok) {
+      const d = await r.json().catch(() => null);
+      return { status: r.status, msg: d?.error?.message || `Видео недоступно (HTTP ${r.status}).` };
+    }
+    if (r.status !== 206 || !/^bytes 0-1\/\d+$/.test(r.headers.get('content-range') || '')) {
+      await r.body?.cancel();
+      return { status: r.status, msg: 'Сервер не отдал запрошенный фрагмент видео.' };
+    }
+    if ((await r.arrayBuffer()).byteLength !== 2) throw new Error();
+    return { status: 206, msg: 'Первые байты получены, но видео не запустилось. Повторите запуск или смените сеть.' };
+  } catch { return { status: 0, msg: muNetworkError }; }
+  finally { clearTimeout(timer); }
 }
 async function muFilm(s) {
   const request = MU.request;
-  const box = muScreen();
+  const box = muScreen(), panel = document.createElement('div');
+  panel.className = 'film-prompt'; panel.setAttribute('role', 'status');
+  box.after(panel);
+  muStatus('Подключаю видео…', null, panel);
   let urls;
-  const source = $('#muSource'), caption = source.textContent;
-  const retry = () => { source.textContent = caption; muFilm(s); };
   try { urls = await muFilmUrls(s); }
-  catch (e) { if (request === MU.request) muStatus(e.message, retry, source); return; }
+  catch (e) { if (request === MU.request) muStatus(e.message, () => muFilm(s), panel); return; }
   if (request !== MU.request) return;
-  const p = MU.player = new FilmPlayer(box, urls);
+  MU.player = new FilmPlayer(box, urls, panel);
   $('#muCinema').hidden = false;
-  let renewed = false;
-  p.onError = async () => {
-    const at = p.v.currentTime, playing = !p.v.paused;
-    const { status, msg } = await muFilmCheck(p.urls[p.part]);
-    if (request !== MU.request || MU.player !== p) return;
-    if (status === 403 && !renewed) {   // подпись устарела — один раз берём новую
-      renewed = true;
-      try {
-        const fresh = await muFilmUrls(s);
-        if (request === MU.request && MU.player === p) { p.urls = fresh; p.load(p.part, at, playing); }
-      } catch (e) { if (request === MU.request && MU.player === p) muStatus(e.message, retry, source); }
-      return;
-    }
-    muStatus(msg, () => { source.textContent = caption; p.load(p.part, at, playing); }, source);
-  };
   clearInterval(MU.timer); MU.timer = setInterval(muTick, 250);
 }
 async function muPlayer(yt) {
@@ -5884,7 +5992,8 @@ function muTick() {
 function muStop() {
   document.documentElement.classList.remove('cinema');
   clearInterval(MU.timer); MU.timer = null;
-  try { MU.player?.pauseVideo?.(); } catch { /* плеера ещё нет */ }
+  if (MU.player instanceof FilmPlayer) muScreen();
+  else try { MU.player?.pauseVideo?.(); } catch { /* плеера ещё нет */ }
 }
 // Разметка: преподаватель нажимает кнопку в начале каждой строки, время сохраняется в песню.
 const muSingable = muSing;
