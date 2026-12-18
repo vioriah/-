@@ -5891,7 +5891,7 @@ const movieMP4 = (() => {
       const config = find(entry, codec === 'avc1' ? 'avcC' : 'hvcC', 86);
       // Оставляем в ISO-заголовке только размеры кадра и конфигурацию декодера.
       // Служебные поля расширений QuickTime не входят в поток для MediaSource.
-      entry = box(codec, words(0, 1, 0, 0, 0), entry.subarray(32, 36),
+      entry = box(codec, words(0, 1, 0, 0, 0, 0), entry.subarray(32, 36),
         words(0x480000, 0x480000, 0), new Uint8Array([0, 1]), new Uint8Array(32), words(0x18ffff), config);
       if (codec === 'avc1') {
         codec += '.' + Array.from(config.subarray(9, 12), x => x.toString(16).padStart(2, '0')).join('');
