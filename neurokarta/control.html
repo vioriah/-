@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f3e9">
+  <meta name="description" content="Контрольные работы и самопроверка по вашей карте.">
+  <title>Контроль знаний · Нейрокарта</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="katex/katex.min.css">
+  <link rel="stylesheet" href="control.css">
+  <script src="katex/katex.min.js" defer></script>
+  <script src="math-render.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="control.js" defer></script>
+  <link rel="stylesheet" href="handbook.css">
+  <script src="tables.js" defer></script>
+<script src="imports.js" defer></script>
+<script src="handbook.js" defer></script>
+</head>
+<body>
+  <header class="topbar control-topbar">
+    <a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">Нейрокарта</a>
+    <a class="quiet control-nav" href="notebook.html">Моя карта</a>
+  </header>
+  <main class="control-page">
+    <header class="control-head">
+      <h1>Контроль знаний</h1>
+      <p>Мои работы</p>
+    </header>
+    <nav class="control-switch" aria-label="Виды контроля">
+    </nav>
+    <section class="control-setup surface" aria-labelledby="control-heading">
+      <div>
+        <h2 id="control-heading" tabindex="-1"></h2>
+        <label class="practice-picker" id="control-picker" hidden>Выбор билета или темы<select id="control-variant"></select></label>
+        <ul class="control-docs" id="control-docs"></ul>
+      </div>
+      <div id="control-status" role="status" aria-live="polite"></div>
+    </section>
+    <form id="control-form" class="control-form" aria-labelledby="control-heading"></form>
+  </main>
+</body>
+</html>

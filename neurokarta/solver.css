@@ -1,0 +1,91 @@
+.solver {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 85px;
+}
+
+.solver [hidden] { display: none; }
+
+.solver-bar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 5px 12px;
+  padding: max(8px, env(safe-area-inset-top)) clamp(12px, 5vw, 40px) 8px;
+  background: var(--panel);
+  box-shadow: 0 2px 6px #4c42331a;
+}
+
+.solver button, .solver summary { min-height: 44px; }
+.solver summary { padding-block: 10px; }
+.solver-page {
+  width: min(1120px, 100%);
+  margin-inline: auto;
+  padding: clamp(18px, 5vw, 46px) clamp(12px, 5vw, 40px) max(30px, env(safe-area-inset-bottom));
+}
+
+.solver-discipline { margin: 0 0 6px; color: var(--tone); font-size: .9rem; }
+.solver-page > h2 {
+  margin: 0 0 clamp(16px, 3vw, 30px);
+  font-size: clamp(1.45rem, 3.2vw, 2.45rem);
+  line-height: 1.16;
+  overflow-wrap: anywhere;
+}
+
+.solver-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: clamp(12px, 3vw, 28px);
+}
+
+.solver-statement, #solver-worksheet {
+  min-width: 0;
+  padding: clamp(12px, 2.5vw, 22px);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.solver h3 { margin: 0 0 8px; line-height: 1.3; }
+.solver :is(p, li, textarea, #solver-prompt) { font-size: 1rem; overflow-wrap: anywhere; }
+.solver .solver-discipline, .solver .map-link-controls p { font-size: .875rem; }
+#solver-prompt { line-height: 1.55; }
+.solver :is(.katex, .katex-display) {
+  display: inline-block;
+  max-width: 100%;
+  overflow: auto hidden;
+  vertical-align: middle;
+}
+.solver .katex-html { white-space: nowrap; }
+.solver .formula { max-width: 100%; overflow: auto hidden; }
+.solver .reading-figure { margin-top: 12px; }
+.solver .practice-work { margin: 0; gap: 12px; }
+.solver .practice-field { font-size: .95rem; }
+.solver textarea { padding: 8px 10px; }
+.solver-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-top: 12px; }
+.solver-actions:empty, .solver-discipline:empty { display: none; }
+
+@media (max-width: 700px) {
+  .solver-grid { grid-template-columns: minmax(0, 1fr); }
+  .solver-bar { gap: 3px; }
+  .solver-bar .secondary { padding-inline: 5px; }
+}
+
+.solver-actions small { flex-basis: 100%; color: var(--muted); line-height: 1.4; }
+.solver-launch { margin-block: 4px; }

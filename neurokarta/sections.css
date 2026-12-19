@@ -1,0 +1,217 @@
+/* Analysis shares the expression editor with the free graph. */
+#editor{grid-template-columns:clamp(392px,36cqw,574px) minmax(0,1fr)}
+#tools{padding-inline:clamp(14px,1.7cqw,28px);scrollbar-gutter:stable}
+.tool-line{padding-block:13px 10px;z-index:3}
+#workbench .tool-line button,#workbench #presets button{font-size:.875rem}
+#tools .expr{padding:8px 0;gap:3px}
+#tools .expr textarea{font-size:18px;padding-inline:7px;border-color:#d9e5e8;border-radius:8px}
+#tools .expr textarea:focus,#density:focus{border-color:#1d9488;outline:2px solid #1d948824}
+#tools .expr small:empty,#tools .expr small:not(.bad):only-child{display:none}
+#tools .expr small{font-size:.81rem}
+#editor.slicing .expr:only-child small:not(.bad),#editor.slicing #scene-label{display:none}
+.choose-example,.cap-row,.lab-values,.controls-head,.track-head,.live-rows,.track-range,.numeric-result,.dialog-head,.compare-caption,
+#practice-form,#cut-top,.lab-toggle,.fx{display:flex;align-items:center;gap:8px}
+.choose-example{padding:2px 0 12px}
+#workbench select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 7 5 5 5-5' fill='none' stroke='%23435f73' stroke-width='1.7'/%3E%3C/svg%3E") no-repeat right 9px center/16px;color:var(--ink);font:inherit;font-size:.88rem;min-width:0;max-width:100%;padding:7px 29px 7px 11px;border:1px solid #d7e2e6;border-radius:8px;cursor:pointer}
+#workbench #example-list{flex:1;height:36px}
+#workbench #view-switch{background:#f2f6f7;padding:7px 13px;height:36px}
+#workbench #view-switch[aria-pressed=true]{background:#006e62;color:white}
+#workbench #view-switch:not(:disabled):hover,#workbench .region-button:hover{background:#09564f;color:white}
+#workbench #view-switch:disabled{display:none}
+#limits-box{padding-bottom:8px}
+#limits-box .lab-values{justify-content:space-between;margin-block:5px 13px;gap:10px;flex-wrap:wrap}
+#workbench .lab-values label{margin:0;font-size:.875rem;color:#465e70}
+.fx{min-width:130px;flex:1;justify-content:flex-end}
+.fx .katex{font-size:1.05em}
+#density,#practice-form input{width:100%;min-width:0;font:18px/1.3 'Cambria Math','Times New Roman',serif;background:#fff;padding:5px 10px;border:1px solid #d7e2e6;border-radius:7px}
+#density{max-width:160px}
+#limits-box h3,#methods-grid h3{font-size:1.09rem;line-height:1.3;font-weight:700;letter-spacing:-.026em;margin:0}
+#workbench .cap-row{justify-content:space-between;margin:15px 0 9px}
+#workbench #compare{color:#00685d;font-weight:500;font-size:.875rem;padding:5px 9px;background:#ebf6f3}
+#workbench #compare:hover{background:#d3eee9}
+#formula-help,.caution,#solve-status{color:#984111;font-size:.875rem;line-height:1.5;margin:6px 0}
+#formula-help:empty,#solve-status:empty{display:none}
+#solve-status{padding:10px 14px;border-radius:8px;background:#fff5e9}
+.math-scroll{display:block;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;min-width:0;max-width:100%;text-align:center}
+.math-scroll .katex-display{margin:.4em 0;display:block;min-width:max-content;padding:0 4px}
+.math-scroll .katex-display>.katex{font-size:1.12em}
+#conditions{padding-block:3px;background:#eff8f6;border-radius:9px;color:#006d60}
+#conditions .katex-display>.katex{font-size:1.15em}
+#transform-equations{font-size:.94rem;color:#385c72}
+#transform-equations:not(:empty){margin-bottom:7px}
+#integrals{display:flex;flex-direction:column;gap:4px}
+#integrals .int-line{display:block;width:100%;max-width:100%;padding:4px 5px;font-size:1.04rem;color:#496175;background:#f5f8fa;border:1px solid transparent;position:relative}
+#integrals .current{color:#123b59;border-color:#b7d5e6;background:#eef6fc}
+#integrals .current:before{content:'';position:absolute;left:-1px;top:13%;height:74%;width:3px;border-radius:2px;background:#276b9f}
+#integrals .int-line:hover{border-color:#619abe;background:#f0f9ff}
+#integrals .math-scroll .katex-display{margin:.39em 0}
+#integrals .math-scroll .katex{font-size:1.2em}
+#result{color:#496678;font-size:.875rem;margin:11px 0;line-height:1.42}
+#result .numeric-result{justify-content:space-between;flex-wrap:wrap;color:#096d63;font-weight:600;font-size:1rem;gap:7px;padding:2px 2px 8px}
+#result .numeric-result .katex{font-size:1.23em;max-width:100%;overflow:auto;padding:3px 0}
+#workbench #tools details p,#workbench #tools #guide p{font-size:.925rem;color:#385566;line-height:1.52;margin-bottom:8px}
+#workbench #tools details p + .math-scroll{margin-top:-5px}
+#workbench #tools #guide p.from-source{color:#607684;font-size:.88rem}
+#workbench #tools details{padding-bottom:0}
+#workbench #tools details[open]{padding-bottom:11px}
+#workbench #tools details summary{font-size:.925rem}
+#guide .part-name,.rule-name{font-size:.86rem;margin:8px 0;color:#2466a0}
+#guide .math-scroll{color:#183d55;margin:0 0 6px}
+.topic-links{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 12px}
+.topic-links span{font-size:.86rem;color:#546c7e;flex:0 0 100%}
+#workbench .topic-links button,#workbench .region-button,#workbench #methods-action button,#methods-grid button,#practice-form button{background:#edf6f4;color:#086b60;padding:7px 10px;font-size:.875rem;text-align:left}
+#workbench .topic-links button:hover,#methods-grid button:hover{background:#d8eee9}
+#workbench .region-button,#workbench #practice-form button{background:#006d60;color:#fff;margin:7px 0}
+#workbench #methods-action{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-block:5px}
+#workbench #methods-action small{font-size:.825rem;color:#395366}
+#workbench #methods-action button:hover{background:#d4ede8}
+#workbench #companion summary{font-size:1.05rem}
+#practice-form{gap:7px;flex-wrap:wrap}
+#practice-form input{flex:1 1 66px;max-width:120px}
+#practice-form span{white-space:nowrap}
+#editor.practicing #ready-bounds>:not(#practice-limits),#editor.practicing #readout{display:none}
+#editor.slicing #stage>:not(#sweep){display:none}
+#stage{min-height:0;min-width:0}
+#sweep{height:100%;width:100%;display:flex;flex-direction:column}
+.controls-head{justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--rule);gap:7px;flex-wrap:wrap;flex:none}
+.lab-toggle{padding:3px;background:#eef3f5;border-radius:10px;gap:2px;max-width:100%;overflow-x:auto}
+#workbench #stage .lab-toggle button{font-size:.91rem;height:35px;padding:5px 13px;color:#455f72;border:1px solid transparent;display:flex;align-items:center;justify-content:center}
+#workbench #stage .lab-toggle button[aria-pressed=true]{background:#fff;border-color:#d9e5e9;color:#006f63;box-shadow:0 1px 3px #234a5a15}
+#workbench #stage .lab-toggle button:hover{color:var(--green);background:#f9fcfd}
+#workbench #orders:has(select){padding:0}
+#workbench #orders .katex{font-size:1.2em}
+.cut-canvas{position:relative;flex:1;min-height:0;overflow:hidden;background:#fbfdfd}
+.cut-canvas canvas{display:block;touch-action:none;width:100%;height:100%;cursor:crosshair}
+#sweep-3d{cursor:grab}
+#sweep-3d.moving{cursor:grabbing}
+#cut-top,#cut-zoom{position:absolute;right:14px;display:flex;gap:1px;padding:4px;background:#ffffffed;border:1px solid #d9e4e8;box-shadow:0 2px 5px #24455d0a;border-radius:11px}
+#cut-top{top:12px}
+#cut-zoom{bottom:14px;flex-direction:column}
+#workbench #stage #cut-top button,#workbench #stage #cut-zoom button{padding:7px;display:grid;place-items:center;font-size:.85rem;color:#415b70}
+#cut-zoom .ico,#cut-top .ico{width:18px;height:18px}
+#cut-reading{flex:none;padding:17px clamp(15px,2.1cqw,34px) 19px;border-top:1px solid var(--rule)}
+.live-rows{gap:19px}
+#workbench #stage #animate-cut{padding:0;background:#17679c;color:white;border-radius:50%;width:39px;height:39px;display:grid;place-items:center;flex:none}
+#workbench #stage #animate-cut:hover{background:#0c486f}
+#animate-cut svg{width:19px;height:19px}
+.sweep-track{flex:1;min-width:0}
+.track-head,.track-range{justify-content:space-between;gap:8px}
+.track-head{color:#205f92}
+#workbench #stage .track-head label,.track-head output{font-size:.95rem;font-weight:600;margin:0}
+.track-head output{white-space:nowrap;font-variant-numeric:tabular-nums}
+.track-range{margin-top:4px}
+#workbench #stage .track-range button{padding:3px 0;background:none;color:#61788a;font-size:.875rem;font-variant-numeric:tabular-nums;min-width:18px}
+.lab-track{position:relative;display:flex;flex:1;min-width:35px}
+#workbench .lab-track input[type=range]{width:100%;accent-color:#216aa2;cursor:ew-resize;margin:0;height:24px;z-index:1;background:transparent}
+#cut-ticks{position:absolute;inset:0 7px;pointer-events:none}
+#cut-ticks i{position:absolute;top:2px;height:20px;width:2px;background:#6e92b1}
+#readout{display:flex;align-items:center;justify-content:space-between;gap:5px 16px;margin-top:14px;background:#fff6ef;border-radius:10px;padding:11px 18px;flex-wrap:wrap}
+#live-limits{color:#ad470f;display:flex;gap:8px;align-items:center;overflow:auto;max-width:100%}
+#live-limits .katex{font-size:1.14em}
+#live-note,#live-limits .and{font-size:.875rem;color:#6d5344}
+#compare-methods{color:var(--ink);width:min(1050px,95vw);padding:0;border:1px solid var(--rule);border-radius:18px;max-height:90dvh;overflow:auto;box-shadow:0 18px 100px #14304524}
+#compare-methods::backdrop{background:#1634484f}
+.dialog-head{position:sticky;top:0;z-index:3;background:white;padding:14px 23px;justify-content:space-between;border-bottom:1px solid var(--rule)}
+.dialog-head h2{font-size:1.36rem;letter-spacing:-.035em;margin:0}
+.dialog-body{padding:0 23px 23px}
+.dialog-body p{color:#455e70}
+#methods-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#methods-grid section{display:flex;flex-direction:column;border:1px solid #d7e3e8;border-radius:12px;padding:18px;gap:12px;min-width:0;overflow:hidden}
+.compare-caption{color:#086c61;justify-content:space-between;font-size:.88rem}
+.compare-lines{color:#284960;line-height:1.55;flex:1}
+#methods-grid button{align-self:flex-start;font-weight:600;border-radius:8px}
+#methods-grid small{font-size:.86rem}
+.result{overflow-wrap:anywhere}
+@container bench (min-width:721px) and (max-width:1030px){
+ #editor{grid-template-columns: minmax(328px,42cqw) minmax(0,1fr)}
+ #tools{padding-inline:12px}
+ #workbench .tool-line button{padding:6px 5px;font-size:.815rem}
+ #workbench #stage .lab-toggle button{padding-inline:8px;font-size:.84rem}
+ .controls-head{padding:8px}
+ .live-rows{gap:9px}
+ .volume .live-rows{display:grid;grid-template-columns:auto 1fr}
+ .volume .live-rows button#animate-cut{grid-row:1/3}
+ #cut-reading{padding:10px 12px}
+}
+@media(max-width:750px){#methods-grid{grid-template-columns:minmax(0,1fr)}.dialog-body{padding:0 12px 15px}.dialog-head{padding:9px 12px}.dialog-head h2{font-size:1.13rem}}
+@container bench (max-width:720px){
+ #editor.slicing #stage{height:56%;min-height:207px}
+ #tools{padding-inline:11px;scrollbar-gutter:auto}
+ .controls-head{gap:4px;padding:5px 7px;flex-wrap:nowrap;overflow-x:auto}
+ .lab-toggle{padding:2px;gap:0;flex:none}
+ #workbench #stage .lab-toggle button{font-size:.8rem;height:30px;padding:4px 6px;white-space:nowrap}
+ #workbench #stage .lab-toggle .katex{font-size:.95rem}
+ #workbench #stage #xyz-order{font-size:.8rem;padding:5px 19px 5px 6px;background-position:right 4px center}
+ #cut-reading{padding:7px 11px 8px}
+ #workbench #stage .track-head label,.track-head output{font-size:.83rem}
+ #workbench #stage #animate-cut{width:32px;height:32px}
+ .live-rows{gap:9px}
+ #readout{padding:5px 10px;margin-top:5px;justify-content:center}
+ #readout #live-limits .katex{font-size:1em}
+ #live-note{font-size:.78rem}
+ .track-range{margin:0;gap:4px}
+ #workbench #stage .track-range button{font-size:.79rem;padding:2px}
+ #cut-top,#cut-zoom{right:6px;padding:2px}
+ #cut-top{top:6px}#cut-zoom{bottom:6px}
+ #workbench #stage #cut-top button,#workbench #stage #cut-zoom button{padding:5px;font-size:.74rem}
+ #cut-zoom .ico,#cut-top .ico{width:15px;height:15px}
+ #workbench .tool-line button{font-size:.805rem;padding:6px}
+ .choose-example{padding:2px 0 6px}
+ .volume .live-rows{display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+ .volume .live-rows #animate-cut{grid-row:1/3}
+ .volume .track-head,.volume .track-range{gap:4px}
+ .volume #live-note{display:none}
+ #workbench #stage .volume .track-head label{font-size:.81rem}
+ #workbench .cap-row{margin-top:10px}
+}
+@media(max-height:670px){
+ .controls-head{padding-block:4px}
+ #cut-reading{padding-block:5px}
+ #readout{margin-top:4px;padding-block:4px}
+ #live-note{display:none}
+}
+@media(max-height:560px) and (max-width:720px){
+ #editor.slicing #stage{min-height:0;height:47%}
+ #readout,.track-head{display:none}
+}
+.course-foot #course-limits{background:#e9f5f2;color:#006b5e;margin-right:auto}
+.course-foot #course-limits:hover{background:#d3eee8}
+#workbench .region-button{margin-right:5px}
+@media(max-width:680px){
+ .course-foot{flex-wrap:wrap}
+ .course-foot #course-limits{margin-right:0}
+ .course-foot .continue{flex:1 0 100%}
+}
+#workbench #guide .jump-to-cut{background:#edf4fa;color:#1b5e91;padding:7px 10px;margin-bottom:7px}
+#workbench #guide .jump-to-cut:hover{background:#d6e7f7}
+#workbench #compact-system{display:none}
+#workbench #result .numeric-result .katex{overflow-x:auto;overflow-y:hidden;padding-block:7px}
+@container bench (max-width:440px){
+ .volume #systems{display:none}
+ #workbench #compact-system:not([hidden]){display:block;font-size:.86rem;height:32px;background-color:#f1f7f8;color:#096a61;border-color:#dfebeb}
+ #workbench #stage #xyz-order{height:32px;font-size:.86rem}
+}
+@container bench (max-width:360px){
+ #workbench #stage .lab-toggle button{padding-inline:4px;font-size:.76rem}
+ .lab-values label{flex-basis:100%}
+ #limits-box .fx{justify-content:flex-start}
+}
+#live-rule{display:flex;align-items:center;color:#205f92;overflow-x:auto;max-width:100%;font-size:.95rem}
+#live-rule:empty{display:none}
+#live-rule:not(:empty)::after{content:'→';padding-left:16px;color:#7b807a}
+#live-note{margin-left:auto}
+#readout{justify-content:flex-start}
+@container bench (max-width:1120px){
+ #readout{justify-content:space-between}
+ #live-rule:not(:empty)::after{display:none}
+ #live-note{display:none}
+}
+@container bench (max-width:720px){
+ #readout{padding-inline:8px;gap:4px}
+ #readout #live-rule{font-size:.8rem}
+ #readout #live-limits{font-size:.91rem}
+}
+#workbench #result button.via-polar{color:#086d63;font-size:.84rem;padding:3px 4px;margin-bottom:6px}
+#live-rule,#live-limits{padding-block:3px;overflow-y:hidden;min-height:1.7em}
+#live-rule .katex,#live-limits .katex{flex:none}
+#live-rule:not(:empty)::after{flex:none}

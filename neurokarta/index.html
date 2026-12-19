@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Нейрокарта математического анализа. Интегралы и теория поля, формулы Грина, Стокса и Гаусса и справочные таблицы.">
+<title>Интегралы и теория поля · Нейрокарта</title>
+<link rel="icon" href="atlas-logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/atlas-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/atlas-700.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="handbook.css">
+<link rel="stylesheet" href="course.css">
+<script src="atlas-data.js" defer></script>
+<script src="diagrams.js" defer></script>
+<script src="synthesis.js" defer></script>
+<script src="atlas.js" defer></script>
+<script src="katex/katex.min.js" defer></script>
+<script src="tables.js" defer></script>
+<script src="imports.js" defer></script>
+<script src="handbook.js" defer></script>
+<script src="geometry.js" defer></script>
+<script src="concepts.js" defer></script>
+<script src="course.js" defer></script>
+<link rel="stylesheet" href="workbench.css">
+<script src="problems.js" defer></script>
+<script src="math-engine.js" defer></script>
+<script src="plot.js" defer></script>
+<link rel="stylesheet" href="sections.css">
+<script src="plane-sections.js" defer></script>
+<script src="solid-sections.js" defer></script>
+<script src="quadrature.js" defer></script>
+<script src="companion.js" defer></script>
+<script src="slice-plane-view.js" defer></script>
+<script src="slice3d.js" defer></script>
+<script src="graph-input.js" defer></script>
+<script src="sections.js" defer></script>
+<script src="workbench.js" defer></script>
+</head>
+<body class="atlas studying">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.1"/><path d="m16 16 5 5"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2.5-2-6-2.5-10-1v14c4-1.6 7.5-1 10 1 2.5-2 6-2.6 10-1V5c-4-1.5-7.5-1-10 1v14"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="fit" viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4"/><rect x="7.2" y="8.8" width="9.6" height="6.4" rx="1.2"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M6 2h8l5 5v14H5V2h1Zm8 0v6h5m-10 4h6m-6 4h5"/></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M2 7V5a1 1 0 0 1 1-1h7l2 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Zm0 3h20"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0Zm7-10v4m10 6h-4M12 22v-4m-10-6h4"/><circle fill="currentColor" cx="12" cy="12" r="1.3"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><rect x="6" y="8" width="7" height="5" rx=".5"/></symbol>
+</defs></svg>
+<header class="bar">
+<button id="brand" title="К началу курса"><img src="atlas-logo.svg" alt="" width="44" height="44"><span>Нейрокарта</span></button>
+<h1>Интегралы и теория поля</h1>
+<nav class="modes" aria-label="Режим просмотра">
+ <button id="study-mode" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/><path d="M8 17h8a2.5 2.5 0 0 0 0-5H8a2.5 2.5 0 0 1 0-5h8"/></svg>Суть курса</button>
+ <button id="sheet-mode" aria-pressed="false"><svg class="ico"><use href="#map"/></svg>Карта А0</button>
+ <button id="lab-mode" aria-label="Редактор 3D" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5m-10 5v10"/></svg><span>Редактор</span> 3D</button>
+</nav>
+<div id="finder">
+ <div class="query"><svg class="ico"><use href="#magnify"/></svg>
+ <input type="search" id="query" maxlength="300" autocomplete="off" placeholder="Понятие, № или формула" spellcheck="false" aria-label="Поиск по карте" role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="false">
+ <kbd>/</kbd><button id="hide-search" class="small" aria-label="Закрыть поиск"><svg class="ico"><use href="#close"/></svg></button></div>
+ <div id="results" class="float" role="listbox" aria-label="Результаты поиска" hidden></div>
+</div>
+<button class="square" id="mobile-search" aria-label="Найти понятие"><svg class="ico"><use href="#magnify"/></svg></button>
+<button data-handbook class="reference" aria-expanded="false" aria-label="Справочник"><svg class="ico"><use href="#book"/></svg><span>Справочник</span></button>
+<div id="extras"><button id="extras-btn" aria-expanded="false" aria-label="Конспект и другие материалы" class="square" title="Материалы"><svg class="ico"><use href="#more"/></svg></button>
+<div id="extras-list" class="float" hidden>
+<a href="formulas.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Исходный конспект <small>PDF</small></a>
+<a href="atlas.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#map"/></svg>Лист А0 <small>PDF</small></a>
+<a href="worked.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Список преподавателя <small>PDF</small></a>
+<a href="solutions.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Разборы задач <small>PDF</small></a>
+<hr>
+<a href="notebook.html"><svg class="ico"><use href="#folder"/></svg>Личные материалы</a>
+</div></div>
+</header>
+<main id="atlas-main">
+<section id="lesson" aria-label="Суть курса">
+ <nav id="steps" aria-label="От области к интегралу поля"></nav>
+ <div id="lesson-scroll" tabindex="-1"><div id="chapter"></div></div>
+</section>
+<nav id="shortcuts" aria-label="Участки карты">
+<button data-view="field"><i style="--dot:#7652aa"></i>Поля</button>
+<button data-view="area"><i style="--dot:#008576"></i>Длина и площадь</button>
+<button data-view="circulation"><i style="--dot:#236ca8"></i>Циркуляция</button>
+<button data-view="volume"><i style="--dot:#c66025"></i>Объём и поток</button>
+<button data-view="calc"><i style="--dot:#52677c"></i>Вычисления</button>
+<button data-view="theorems"><svg class="ico"><use href="#home"/></svg>Три формулы</button>
+<button data-view="final"><i style="--dot:#086e65"></i>Интеграл от поля</button>
+</nav>
+<div id="board">
+ <svg id="scene" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="Карта понятий. Стрелки перемещают лист. Плюс и минус меняют масштаб. Для поиска нажмите косую черту."><defs id="glyphs"></defs><g id="world"></g></svg>
+ <div id="miniholder" class="float"><button id="mini-toggle" class="small" aria-expanded="true" title="Свернуть мини-карту" aria-label="Свернуть мини-карту"><svg class="ico"><use href="#shrink"/></svg></button>
+ <svg id="mini" viewBox="0 0 5630 3380" role="group" aria-label="Мини-карта. Нажмите для перехода."></svg></div>
+ <div id="zooms" class="float">
+ <button id="less" class="square" aria-label="Уменьшить" title="Уменьшить (−)"><svg class="ico"><use href="#minus"/></svg></button>
+ <button id="scale" aria-label="Масштаб 100 процентов" title="Установить 100 %">100%</button>
+ <button id="more-zoom" class="square" aria-label="Увеличить" title="Увеличить (+)"><svg class="ico"><use href="#plus"/></svg></button>
+ <span class="sep"></span>
+ <button id="fit-all" class="square" data-view="all" aria-label="Показать весь лист А0" title="Весь лист А0 (0)"><svg class="ico"><use href="#fit"/></svg><span>Весь лист</span></button>
+ <button id="fullscreen" class="square" aria-label="На весь экран" title="На весь экран"><svg class="ico"><use href="#full"/></svg></button>
+ </div>
+ <aside id="choice" hidden class="float" aria-live="polite" aria-label="Выбранный объект">
+  <div id="choice-contents"></div>
+  <button class="small" id="dismiss" aria-label="Снять выделение"><svg class="ico"><use href="#close"/></svg></button>
+ </aside>
+</div>
+<section id="workbench" hidden aria-label="Материалы под картой">
+ <div class="bench-head">
+  <div id="node-title"></div>
+  <nav id="bench-nav" aria-label="Материалы понятия">
+   <button data-pane="tasks">Задания</button><button data-pane="pictures">Рисунки</button><button data-pane="editor">Редактор 3D</button>
+  </nav>
+  <button id="maximize" class="square" aria-label="Развернуть панель"><svg class="ico"><use href="#full"/></svg></button>
+  <button id="close-bench" class="square" aria-label="Закрыть панель" title="Закрыть панель"><svg class="ico"><use href="#close"/></svg></button>
+ </div>
+ <div id="task-guide">
+  <div id="problems">
+   <div class="filter-line"><select id="collection" aria-label="Источник заданий"><option value="topic">По теме</option><option value="all">Все задания</option><option value="D">Демидович</option><option value="M">Минорский</option><option value="B">С доски</option></select><input id="number" placeholder="№ или тема" type="search" aria-label="Поиск по всем заданиям"></div>
+   <div id="choices"></div>
+  </div>
+  <div id="problem-body">
+   <div id="prompt"></div>
+   <div id="visual"><button id="plate" title="Увеличить рисунок"><img alt=""></button><canvas id="preview" aria-label="Интерактивный рисунок задачи"></canvas></div>
+  </div>
+ </div>
+ <div id="editor" hidden>
+  <div id="tools">
+   <div class="tool-line"><button id="add-row">＋ Формула</button><button id="from-book">Таблицы</button><button id="undo">Отмена</button><button id="erase">Очистить</button></div>
+   <div class="choose-example"><select id="example-list" aria-label="Выбрать пример области или тела"></select><button id="view-switch" aria-pressed="true">Сечения</button></div>
+   <div id="scene-label" role="status"></div>
+   <div id="expressions"></div>
+   <div id="sliders"></div>
+<div id="limits-box" hidden>
+ <div class="lab-values"><label for="density">Подынтегральная функция</label><span class="fx"><span id="f-math"></span><input id="density" value="1" maxlength="180" aria-label="Подынтегральная функция" spellcheck="false" autocapitalize="off"></span></div>
+ <div id="methods-action" hidden></div><div id="formula-help"></div>
+ <div class="lab-math" id="conditions"></div>
+ <div id="solve-status" role="status"></div>
+ <div id="ready-bounds" hidden>
+  <div class="cap-row"><h3 id="int-title">Пределы интегрирования</h3><button id="compare" title="Сравнить способы интегрирования">Сравнить</button></div>
+  <div id="transform-equations"></div>
+  <div id="integrals"></div>
+  <div id="result" aria-live="polite"></div>
+  <details id="origin-bounds" open><summary>Откуда берутся пределы</summary><div id="guide"></div></details>
+  <details id="practice-limits"><summary>Проверить себя</summary><div id="training"></div></details>
+  <div id="connections"></div>
+ </div>
+</div>
+<div id="companion" hidden></div>
+   <details id="examples"><summary>Примеры и ввод</summary><div id="presets"></div>
+   <p>Разделяйте условия точкой с запятой или вводите их в разных строках. В режиме сечений строится пересечение всех видимых неравенств. Для нового объекта добавьте строку. Без z уравнение строится в плоскости xy. Для цилиндра добавьте ограничение по z.</p>
+   <p>Введите sin(x), cos(x), ln(x), exp(x), sqrt(x), abs(x), pi, x^2. Параметры a, b, c, k, p, h, m, n, d, R создают ползунки. Десятичный знак — точка.</p>
+   <p>Стрелки поля показывают направление. Сетка численная, поэтому очень тонкие области и разрывы могут отображаться приближённо.</p>
+   </details>
+   <details id="ranges"><summary>Границы построения</summary>
+    <label>Предел осей ±<input id="extent" type="number" min=".1" max="1000" step="any"></label>
+    <label>t, u от <input id="t0" type="number" step="any"> до <input id="t1" type="number" step="any"></label>
+    <label>v от <input id="v0" type="number" step="any"> до <input id="v1" type="number" step="any"></label>
+    <label>Непрозрачность<input id="opacity" type="range" min=".1" max="1" step=".05"></label>
+   </details>
+  </div>
+  <div id="stage">
+<div id="sweep" hidden>
+ <div class="controls-head">
+  <select id="compact-system" aria-label="Система координат" hidden><option value="xyz">Декартовы</option><option value="cyl">Цилиндрические</option><option value="sph">Сферические</option></select>
+  <div id="systems"  class="lab-toggle" role="group" aria-label="Система координат"></div>
+  <div id="orders" class="lab-toggle" role="group" aria-label="Порядок интегрирования"></div>
+ </div>
+ <div class="cut-canvas">
+  <canvas id="sweep-2d" aria-label="Сечение области. Нажмите на график или перемещайте ползунок."></canvas>
+  <canvas id="sweep-3d" aria-label="Вращаемое тело с сечением и отрезком интегрирования" hidden></canvas>
+  <div id="cut-top"><button id="cut-grid" aria-pressed="true" title="Координатная сетка" aria-label="Сетка сечений"><svg class="ico" viewBox="0 0 24 24"><path d="M8 2v20M16 2v20M2 8h20M2 16h20"/></svg></button><button id="cut-png" title="Сохранить сечение в PNG">PNG</button></div>
+  <div id="cut-zoom"><button id="cut-plus" aria-label="Приблизить сечение"><svg class="ico"><use href="#plus"/></svg></button><button id="cut-minus" aria-label="Отдалить сечение"><svg class="ico"><use href="#minus"/></svg></button><button id="cut-home" aria-label="Исходный вид сечения"><svg class="ico"><use href="#home"/></svg></button></div>
+ </div>
+ <div id="cut-reading">
+  <div class="live-rows">
+   <button id="animate-cut" aria-label="Запустить движение сечения" title="Запустить движение сечения"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3v18l15-9Z"/></svg></button>
+   <div class="sweep-track" id="outer-track">
+    <div class="track-head"><label for="outer" id="outer-label"></label><output id="outer-val" for="outer"></output></div>
+    <div class="track-range"><button id="outer-min"></button><div class="lab-track"><input type="range" id="outer" min="0" max="1000" step="1" value="500"><div id="cut-ticks"></div></div><button id="outer-max"></button></div>
+   </div>
+   <div class="sweep-track" id="middle-track" hidden>
+    <div class="track-head"><label for="middle" id="middle-label"></label><output id="middle-val" for="middle"></output></div>
+    <div class="track-range"><button id="middle-min"></button><div class="lab-track"><input type="range" id="middle" min="0" max="1000" step="1" value="500"></div><button id="middle-max"></button></div>
+   </div>
+  </div>
+  <div id="readout"><div id="live-rule"></div><div id="live-limits"></div><div id="live-note"></div></div>
+ </div>
+</div>
+   <canvas id="graph" aria-label="График функций и областей" tabindex="0"></canvas>
+   <div id="graph-modes"><button data-dim="2">2D</button><button data-dim="3">3D</button><button data-toggle="pan">Сдвиг</button><button data-toggle="axes">Оси</button><button data-toggle="grid">Сетка</button><button data-toggle="mesh">Каркас</button><button id="save-png" title="Сохранить рисунок в PNG">PNG</button></div>
+   <div id="graph-zoom"><button aria-label="Приблизить график" id="closer"><svg class="ico"><use href="#plus"/></svg></button><button aria-label="Отдалить график" id="farther"><svg class="ico"><use href="#minus"/></svg></button><button aria-label="Исходный вид графика" title="Исходный вид" id="origin"><svg class="ico"><use href="#home"/></svg></button></div>
+   <small id="plot-note"></small>
+  </div>
+ </div>
+</section>
+</main>
+<dialog id="compare-methods" aria-labelledby="compare-title">
+ <div class="dialog-head"><h2 id="compare-title">Сравнение способов</h2><button class="square" aria-label="Закрыть сравнение" id="compare-close"><svg class="ico"><use href="#close"/></svg></button></div>
+ <div class="dialog-body"></div>
+</dialog>
+</body></html>

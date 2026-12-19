@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f3e9">
+  <meta name="description" content="Личная карта понятий, задач, методов и учебных материалов.">
+  <title>Личные материалы · Нейрокарта</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="methods.css">
+  <link rel="stylesheet" href="study-graph.css">
+  <link rel="stylesheet" href="solver.css">
+  <link rel="stylesheet" href="search.css">
+  <link rel="stylesheet" href="katex/katex.min.css">
+  <script src="katex/katex.min.js" defer></script>
+  <script src="math-render.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="lines.js" defer></script>
+  <script src="panels.js" defer></script>
+  <script src="focus-layout.js" defer></script>
+  <script src="connections.js" defer></script>
+  <script src="formula-links.js" defer></script>
+  <script src="reading.js" defer></script>
+  <script src="map-labels.js" defer></script>
+  <script src="practice.js" defer></script>
+  <script src="practice-catalog.js" defer></script>
+  <script src="search-rank.js" defer></script>
+  <script src="search-index.js" defer></script>
+  <script src="search-navigation.js" defer></script>
+  <script src="search.js" defer></script>
+  <script src="methods.js" defer></script>
+  <script src="solver.js" defer></script>
+  <script src="map-navigation.js" defer></script>
+  <script src="study-graph-data.js" defer></script>
+  <script src="study-logic.js" defer></script>
+  <script src="study-graph-overlay.js" defer></script>
+  <script src="study-graph.js" defer></script>
+  <script src="editor.js" defer></script>
+  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="editor.css">
+  <link rel="stylesheet" href="handbook.css">
+  <script src="tables.js" defer></script>
+<script src="imports.js" defer></script>
+<script src="handbook.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="neuron" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="12" r="3.1"/><path d="M8.8 9.8 5 6l.1-3M5 6l-3 .2m6.3 7.3L4 16l-2-.5M4 16l-.4 3m8.6-4 1.6 4.2L17 21m-3.2-1.8-1 2.8m1.1-11.2L22 7m-4.1 2L19 5m-1.1 4L22 11"/></g></symbol>
+    <symbol id="panel-left" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/></symbol>
+    <symbol id="panel-right" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7V5Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="fit-icon" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M5 4h13v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2m-2 14a2 2 0 0 1 2-2h12M8 8h6"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-7 4 14 3-7h5"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.3 2.3 0 0 1 4.5.7c0 1.8-2.3 2-2.3 3.8m0 3h0"/></symbol>
+    <symbol id="search-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.8"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </defs></svg>
+  <header class="topbar">
+    <a class="brand" href="./" title="На главную карту"><span class="brand-mark"><svg><use href="#neuron"></use></svg></span><span>Нейрокарта</span></a>
+    <div class="top-meta"><div class="top-actions"><button class="quiet" id="library-btn" aria-label="Моя карта" title="Моя карта"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></svg><span>Моя карта</span></button><button id="search-btn" class="quiet" type="button" aria-label="Поиск по карте" aria-keyshortcuts="Control+k Meta+k"><svg><use href="#search-icon"></use></svg><span>Поиск</span></button><button id="sources-btn" class="quiet" type="button" aria-label="Учебные материалы"><svg><use href="#book"></use></svg><span>Материалы</span></button><button id="help-btn" class="quiet" type="button" aria-label="Справка"><svg><use href="#help"></use></svg><span>Справка</span></button></div></div>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="page-head">
+        <div><h1>Карта связей</h1></div>
+        <div class="actions">
+          <button type="button" class="primary" id="practice-btn" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#book"></use></svg>Практика и контроль</button>
+          <button type="button" class="secondary" id="methods-btn" aria-haspopup="dialog">Методы</button>
+          <button type="button" class="secondary" id="study-graph-btn" aria-controls="study-graph-panel" aria-expanded="false">Изучить связи</button>
+          <button type="button" class="secondary" id="run" aria-label="Запустить импульс"><svg><use href="#play"></use></svg>Импульс</button>
+          <button type="button" class="secondary" id="new-concept" data-create="topics" hidden><svg><use href="#plus"></use></svg>Добавить понятие</button>
+          <button type="button" class="secondary" id="new-relation"><svg><use href="#plus"></use></svg>Добавить связь</button>
+          <button type="button" class="icon-btn reset" id="reset" title="Сбросить сигнал" aria-label="Сбросить сигнал"><svg><use href="#reset-icon"></use></svg></button>
+        </div>
+      </div>
+      <div class="map-link-missing surface" id="map-link-missing" hidden>
+        <p id="map-link-missing-text" role="status" tabindex="-1">Объект по этой ссылке не найден.</p>
+        <button type="button" class="secondary" id="map-link-search">Поиск по карте</button>
+      </div>
+      <section class="study-graph surface" id="study-graph-panel" aria-labelledby="study-graph-title" hidden>
+        <header class="study-graph-head">
+          <h2 id="study-graph-title">Изучение связей</h2>
+          <button class="secondary" id="study-graph-close" type="button">Выйти из режима</button>
+        </header>
+        <form id="study-graph-controls">
+          <div class="study-graph-modes" role="group" aria-label="Режим изучения">
+            <button type="button" class="secondary" data-study-mode="prerequisites" aria-pressed="true">Что изучить сначала?</button>
+            <button type="button" class="secondary" data-study-mode="paths" aria-pressed="false">Как связаны?</button>
+          </div>
+          <div class="study-graph-fields">
+            <label for="study-source">
+              <span id="study-source-label">Понятие</span>
+              <select id="study-source"></select>
+            </label>
+            <label for="study-target" id="study-target-field" hidden>
+              <span>К понятию</span>
+              <select id="study-target"></select>
+            </label>
+            <label for="study-depth" id="study-depth-field">
+              <span>Глубина предпосылок</span>
+              <select id="study-depth">
+                <option value="1">1 шаг назад</option>
+                <option value="2">2 шага назад</option>
+                <option value="all">Все шаги назад</option>
+              </select>
+            </label>
+          </div>
+          <fieldset id="study-filters" hidden>
+            <legend>Типы связей</legend>
+            <div class="study-graph-filters">
+              <label><input type="checkbox" data-study-category="requirement" checked>Предпосылка</label>
+              <label><input type="checkbox" data-study-category="application" checked>Применение</label>
+              <label><input type="checkbox" data-study-category="analogy" checked>Аналогия</label>
+              <label><input type="checkbox" data-study-category="method" checked>Общий метод</label>
+              <label><input type="checkbox" data-study-category="other" checked>Другие связи</label>
+            </div>
+          </fieldset>
+          <label class="study-graph-arrows"><input type="checkbox" id="study-arrows" disabled>Показать стрелки на карте</label>
+          <span id="study-move-hint" hidden>Перетащите нейрон мышью или используйте Shift + стрелки.</span>
+          <label class="study-graph-route" id="study-route-field" hidden>Маршрут <select id="study-route"></select></label>
+        </form>
+        <p id="study-status" role="status"></p>
+      </section>
+      <div class="workspace-bar">
+        <button type="button" class="panel-toggle" id="navigation-toggle" aria-controls="navigation-panel" aria-expanded="false"><svg aria-hidden="true"><use href="#panel-left"></use></svg>Навигация</button>
+        <div class="levels" role="group" aria-label="Уровень детализации">
+          <button type="button" data-level="domains" aria-pressed="true">Дисциплины</button>
+          <button type="button" data-level="parts" aria-pressed="false">Разделы</button>
+          <button type="button" data-level="clusters" aria-pressed="false">Кластеры</button>
+          <button type="button" data-level="concepts" aria-pressed="false">Понятия</button>
+        </div>
+        <button type="button" class="panel-toggle" id="inspector-toggle" aria-controls="inspector-panel" aria-expanded="false"><svg aria-hidden="true"><use href="#panel-right"></use></svg>Карточка</button>
+      </div>
+      <div class="workspace" id="workspace">
+        <aside class="sidebar side-panel surface" id="navigation-panel" aria-labelledby="navigation-heading" hidden>
+          <div class="panel-head">
+            <div><svg aria-hidden="true"><use href="#layers"></use></svg><h2 id="navigation-heading">Навигация</h2></div>
+            <button type="button" class="panel-close" id="navigation-close" aria-label="Свернуть навигацию"><svg><use href="#close"></use></svg></button>
+          </div>
+          <div class="sidebar-content">
+            <h2 class="eyebrow">Дисциплины</h2>
+            <div class="filter-list" id="domain-filters"></div>
+            <details class="section-nav" id="section-nav">
+              <summary>Перейти к разделу</summary>
+              <div class="filter-list" id="filters"></div>
+            </details>
+
+            <h2 class="eyebrow examples-title">Маршруты сигнала</h2>
+            <div class="example-list" id="examples"></div>
+          </div>
+          <div class="source-note"><svg><use href="#book"></use></svg><div><strong>Личная карта</strong><span>Изменения сохраняются в этом браузере</span></div></div>
+        </aside>
+
+        <section class="network surface" aria-label="Интерактивная сеть понятий">
+          <div class="viewport" id="viewport" data-detail="domains">
+            <div id="blank-map" hidden>
+              <div class="start-copy">
+                <svg class="start-art" viewBox="0 0 320 134" aria-hidden="true">
+                  <g stroke="#627c6c" fill="none" stroke-width="1.8" stroke-linecap="round">
+                    <path d="M47 77C87 80 66 29 105 31Q149 30 159 73C178 111 216 112 240 88S258 58 282 62"/>
+                    <path d="M80 109C116 111 112 73 159 73S194 17 235 26" stroke-dasharray="4 5"/>
+                    <path d="M45 76Q66 103 81 109M239 89Q216 61 236 26" stroke="#a59b77" stroke-width="1.4"/>
+                    <circle cx="159" cy="73" r="37" stroke="#acbca7" stroke-dasharray="2 6"/>
+                    <path d="M44 65q12 0 12 11t-12 11q-12 0-11-11t11-11Z" fill="#8ca9ce" stroke="#526f94"/>
+                    <path d="M104 18q15 0 14 13t-14 13q-13-1-13-13t13-13Z" fill="#eabc64" stroke="#a07736"/>
+                    <circle cx="81" cy="109" r="6" fill="#fffdf5"/>
+                    <circle cx="236" cy="26" r="8" fill="#fffdf5"/>
+                    <path d="M239 75q14 1 14 13t-14 14q-13 0-13-13t13-14Z" fill="#93bc9b" stroke="#537f65"/>
+                    <circle cx="282" cy="62" r="6" fill="#cd8870" stroke="#975d4c"/>
+                    <path d="M158 45Q186 44 187 72T160 101Q132 101 131 74T158 45" fill="#30634e" stroke="#244e3b"/>
+                    <path d="M147 73h24m-12-12v24" stroke="#fffcf1" stroke-width="3.6"/>
+                    <path d="M134 31l-4-10m12 16 4-11M199 115l-3 8m-5-10-7 5" stroke="#bd9450"/>
+                  </g>
+                </svg>
+                <h2>Начните с одного понятия</h2>
+                <p>Добавьте название и определение. Затем добавьте второе понятие и свяжите их.</p>
+                <button type="button" class="primary" data-create="topics" id="first-concept"><svg><use href="#plus"></use></svg>Добавить понятие</button>
+                <button type="button" class="quiet import-map">Загрузить карту из файла</button>
+              </div>
+            </div>
+            <canvas id="canvas" aria-hidden="true"></canvas>
+            <div class="nodes" id="node-layer" aria-label="Узлы сети"></div>
+            <div class="equation-layer" id="equation-layer"></div>
+            <div class="map-focus-actions"><button type="button" class="secondary" id="show-all-links" hidden>Все связи</button><button type="button" class="map-task-link" id="open-line-task" hidden>Задача связи</button></div>
+            <div class="map-summary" aria-live="polite"><span id="stats"></span></div>
+            <div class="zoom" aria-label="Масштаб карты">
+              <button type="button" class="icon-btn" id="zoom-in" aria-label="Увеличить" title="Увеличить"><svg><use href="#plus"></use></svg></button>
+              <button type="button" class="icon-btn" id="zoom-out" aria-label="Уменьшить" title="Уменьшить"><svg><use href="#minus"></use></svg></button>
+              <button type="button" class="icon-btn" id="fit" aria-label="Показать всю карту" title="Показать всю карту"><svg><use href="#fit-icon"></use></svg></button>
+            </div>
+          </div>
+          <div class="network-foot">
+            <div class="legend"><span><i class="legend-neuron"></i><span id="legend-node">Кластер</span></span><span id="legend-bundle"><i class="legend-bundle"></i>Толще — больше связей</span><span id="legend-leaf" hidden><i class="legend-axon"></i>Частная связь</span><span><i class="legend-pulse"></i>Импульс</span><span id="study-target-legend" hidden><i class="study-target-ring" aria-hidden="true"></i>Конечное понятие</span><span id="legend-task" hidden><i class="legend-task-dot"></i>Задача на связи</span><span class="legend-initiative" id="legend-initiative" hidden><b>★</b> Авторское дополнение</span></div>
+            <div class="layout-controls"><button class="layout-toggle" id="bridge-toggle" type="button" aria-pressed="false">Между разделами</button><label class="attraction-control" for="attraction-strength">
+                <span>Притяжение</span>
+                <input id="attraction-strength" type="range" min="0" max="200" step="5" value="0" aria-valuetext="0%">
+                <output id="attraction-value" for="attraction-strength">0%</output>
+              </label><button class="layout-reset" id="layout-reset" type="button" disabled>Вернуть раскладку</button></div>
+          </div>
+        </section>
+
+        <aside class="inspector side-panel surface" id="inspector-panel" aria-labelledby="inspector-heading" hidden>
+          <div class="panel-head">
+            <div><svg aria-hidden="true"><use href="#pulse"></use></svg><h2 id="inspector-heading">Выбранная связь</h2></div>
+            <button type="button" class="panel-close" id="inspector-close" aria-label="Свернуть карточку"><svg><use href="#close"></use></svg></button>
+          </div>
+          <div class="map-link-controls" data-map-link-controls hidden>
+            <button type="button" class="secondary" data-copy-map-link>Скопировать ссылку</button>
+            <p data-map-link-local id="inspector-map-link-local" hidden>Ссылка работает в браузере, где сохранена карта.</p>
+            <p data-map-link-feedback role="status"></p>
+            <input data-map-link-fallback type="text" aria-label="Ссылка для ручного копирования" readonly hidden>
+          </div>
+          <div class="inspector-content" id="inspector"></div>
+          <div class="lookup"><label for="relation-pick">Найти связь</label><select id="relation-pick"></select></div>
+        </aside>
+      </div>
+      <section class="study-graph study-logic surface" id="study-logic" aria-labelledby="study-logic-title" hidden>
+        <h2 id="study-logic-title">Путь</h2>
+        <div id="study-results"></div>
+      </section>
+      <div class="page-foot"><span id="status" role="status"></span><a href="#article" id="article-jump">К подробному описанию</a></div>
+
+      <article class="reading surface" id="article" aria-labelledby="article-title">
+        <header class="reading-head">
+          <div class="reading-byline"><svg aria-hidden="true"><use href="#book"></use></svg><span id="article-byline"></span></div>
+          <h2 id="article-title" tabindex="-1"></h2>
+          <button type="button" class="secondary article-task" id="article-task" hidden></button>
+          <div class="map-link-controls" data-map-link-controls hidden>
+            <button type="button" class="secondary" data-copy-map-link>Скопировать ссылку</button>
+            <p data-map-link-local id="article-map-link-local" hidden>Ссылка работает в браузере, где сохранена карта.</p>
+            <p data-map-link-feedback role="status"></p>
+            <input data-map-link-fallback type="text" aria-label="Ссылка для ручного копирования" readonly hidden>
+          </div>
+          <div class="method-backlinks" id="article-methods" hidden></div>
+        </header>
+
+        <section id="article-study" class="relation-study" aria-label="Проба" hidden></section>
+        <section class="reading-basis" id="article-conditions" hidden><h3>Условия</h3><p id="conditions-text"></p></section>
+        <div class="reading-definition" id="article-definition" tabindex="-1">
+          <span id="article-definition-label" class="definition-label">о!</span>
+          <div id="article-symbolic" class="statement-formula" hidden></div>
+          <p id="article-intro"></p>
+        </div>
+        <section class="reading-basis" id="article-properties" hidden><h3>Свойства</h3><ul id="properties-list"></ul></section>
+        <section class="reading-basis" id="article-graph-practice" hidden>
+          <h3>Применение</h3>
+          <p id="article-graph-application"></p>
+          <p id="article-graph-question"></p>
+          <details id="article-graph-review"><summary>Проверить ответ</summary><p id="article-graph-answer"></p></details>
+        </section>
+        <section class="reading-basis" id="article-proof" hidden><h3 id="proof-title">Доказательство</h3><ol id="proof-steps"></ol></section>
+        <section id="article-transfer" class="relation-study" aria-label="Применение в другом разделе" hidden></section>
+        <section class="direct-relations" id="direct-relations">
+          <h3 id="article-connections-title">Связи понятия</h3>
+          <ul id="article-connections"></ul>
+        </section>
+        <section class="reading-basis" id="article-basis-section">
+          <h3>Математическая основа</h3>
+          <p id="article-basis"></p>
+          <ul class="reading-tags" id="article-basis-links"></ul>
+        </section>
+        <div class="reading-grid" id="article-examples">
+          <div class="reading-main">
+            <div class="reading-formula" id="article-formula"></div>
+            <h3>Пример</h3>
+            <p id="article-example"></p>
+          </div>
+          <figure class="reading-figure" id="article-figure"></figure>
+        </div>
+        <section class="reading-basis" id="article-collection" hidden>
+          <h3>Дополнения из хранилища</h3>
+          <div class="collection-list" id="collection-list"></div>
+        </section>
+        <div class="reading-relations" id="article-relations">
+          <section>
+            <h3>Необходимое для понимания</h3>
+            <ul class="reading-tags" id="article-needs"></ul>
+          </section>
+          <section id="article-use-section">
+            <h3>Встречается в</h3>
+            <ul class="reading-tags" id="article-uses"></ul>
+          </section>
+        </div>
+        <section class="reading-sources" id="article-numbered" hidden>
+          <h3>Задачи к понятию</h3>
+          <div class="practice-list" id="article-numbered-list"></div>
+        </section>
+        <section class="reading-sources" id="article-materials">
+          <h3 id="article-materials-title">Выдержки по конспектам</h3>
+          <blockquote id="article-quote" class="reading-quote" hidden><p id="article-quote-text"></p><cite id="article-quote-page"></cite></blockquote>
+          <ul id="article-sources"></ul>
+        </section>
+        <section class="reading-sources" id="article-teachin" hidden>
+          <h3>Лекции</h3>
+          <div class="source-actions" id="article-guides" hidden></div>
+          <ul id="article-lectures"></ul>
+        </section>
+      </article>
+    </main>
+  </div>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-head"><h2 id="guide-title">Как работает сеть</h2><form method="dialog"><button class="icon-btn" type="submit" aria-label="Закрыть"><svg><use href="#close"></use></svg></button></form></div>
+    <p>Создайте понятие и укажите его дисциплину, раздел и кластер. Для следующего понятия можно выбрать те же группы или вписать новые. Изменить любую запись можно в меню «Моя карта».</p>
+    <p>Когда понятий станет два, нажмите «Добавить связь». Вид «Предпосылка» указывает, что следует изучить в первую очередь. Практику можно составить из своих задач и контрольных вопросов.</p>
+    <p>Нажмите на линию, чтобы раскрыть её части в центре поля. Связи с соседними понятиями останутся по краям. При открытии кластера его понятия выстраиваются в дерево от базовых к частным. Кнопка «Все связи» возвращает общий вид.</p>
+    <p>При приближении к частной связи появляется её формула. Наведите на формулу курсор или выделите её клавишей Tab, чтобы увидеть короткую карточку. Нажатие открывает статью о понятии или связи.</p>
+    <p>Кнопки «Навигация» и «Карточка» сворачивают боковые панели. «Между разделами» подсвечивает переходы между разделами.</p>
+    <p>Перетаскивайте отдельный узел или целый кластер. Связи следуют за узлами, а раскладка сохраняется в этом браузере. С клавиатуры узлы перемещаются сочетанием Shift и клавиш со стрелками.</p>
+    <p>Золотые точки на линиях и кнопка «Практика и контроль» открывают упражнения на связи. Запишите пробу, чтобы открыть полную формулировку, условия и доказательство. Затем примените способ в задаче из другого раздела.</p>
+    <p>«Импульс по связи» запускает сигнал по связи задачи. Кнопка «Импульс» запускает сигнал от выбранного понятия. Остальные понятия суммируют входы с учётом весов и передают импульс при достижении порога.</p>
+    <div class="rule">S = Σ wᵢxᵢ + b <span>порог 1 · смещение b = 0</span></div>
+    <p>В редакторе можно поменять формулировку, вес и толщину частной связи. Ползунок «Притяжение» задаёт силу сближения от 0 до 200%. Значение 0% возвращает узлы к раскладке перед включением притяжения на текущем уровне. Чем толще линия, тем сильнее притяжение. Толщины параллельных линий складываются в обоих направлениях. Для пучка учитывается доля связей с включённым притяжением.</p>
+    <p>Правки карты и записи по задачам сохраняются в этом браузере. В меню «Моя карта» можно скачать копию и загрузить её на другом устройстве.</p>
+  </dialog>
+
+  <dialog id="source-catalog" class="wide-dialog" aria-labelledby="catalog-title">
+    <div class="dialog-head">
+      <h2 id="catalog-title">Учебные материалы</h2>
+      <form method="dialog"><button class="icon-btn" type="submit" aria-label="Закрыть"><svg><use href="#close"></use></svg></button></form>
+    </div>
+    <button class="primary catalog-add" data-create="sources">Добавить материал</button>
+    <div id="course-list" class="course-list"></div>
+    <div id="material-groups" class="material-groups"></div>
+  </dialog>
+
+  <dialog class="wide-dialog methods-dialog" id="methods-dialog" aria-labelledby="methods-title">
+    <header class="dialog-head methods-heading">
+      <h2 id="methods-title">Методы</h2>
+      <div>
+        <button class="secondary" type="button" id="methods-all" hidden>Все методы</button>
+        <button class="icon-btn" type="button" id="methods-close" aria-label="Закрыть методы"><svg aria-hidden="true"><use href="#close"></use></svg></button>
+      </div>
+    </header>
+    <div id="methods-index">
+      <button class="primary catalog-add" data-create="methods">Добавить метод</button>
+      <form id="method-search" role="search" aria-label="Поиск методов">
+        <label>Название или ситуация<input type="search" class="search-field" id="method-query" placeholder="Поиск по методам" autocomplete="off"></label>
+        <div class="method-search-context">
+          <label>Что дано<input type="search" class="search-field" id="method-given" autocomplete="off"></label>
+          <label>Что нужно найти<input type="search" class="search-field" id="method-goal" autocomplete="off"></label>
+        </div>
+      </form>
+      <div class="method-index-summary">
+        <p id="method-search-status" aria-live="polite"></p>
+
+      </div>
+      <div class="practice-list" id="methods-results"></div>
+    </div>
+    <article id="method-card" aria-labelledby="method-name" hidden>
+      <p class="method-initiative">Авторское дополнение</p>
+      <h3 id="method-name" tabindex="-1"></h3>
+      <div class="method-card-tools">
+        <div id="method-return-task"></div>
+        <div class="map-link-controls" data-map-link-controls hidden>
+          <button class="secondary" type="button" data-copy-map-link>Скопировать ссылку</button>
+          <p data-map-link-local id="method-map-link-local" hidden>Ссылка работает в браузере, где сохранена карта.</p>
+          <p data-map-link-feedback role="status"></p>
+          <input data-map-link-fallback type="text" aria-label="Ссылка для ручного копирования" readonly hidden>
+        </div>
+      </div>
+      <div id="method-body"></div>
+    </article>
+  </dialog>
+
+  <dialog id="practice-catalog" class="wide-dialog" aria-labelledby="practice-title">
+    <div class="dialog-head">
+      <h2 id="practice-title">Практика и контроль</h2>
+      <form method="dialog"><button class="icon-btn" type="submit" aria-label="Закрыть каталог"><svg aria-hidden="true"><use href="#close"></use></svg></button></form>
+    </div>
+    <div class="author-actions catalog-add"><button class="primary" data-create="tasks">Добавить задачу</button><button class="secondary" data-create="tests">Создать контрольную</button></div>
+    <label class="practice-picker">Поиск по каталогу
+      <input id="practice-query" class="search-field" type="search" placeholder="Название, номер или условие" autocomplete="off">
+    </label>
+    <div class="practice-filters">
+      <label class="practice-picker">Тип<select id="practice-kind" autofocus></select></label>
+      <label class="practice-picker">Источник<select id="practice-source"></select></label>
+      <label class="practice-picker">Раздел<select id="practice-part"></select></label>
+    </div>
+    <p id="practice-results-status" role="status"></p>
+    <div id="practice-list" class="practice-list"></div>
+  </dialog>
+
+  <dialog id="search-dialog" class="wide-dialog search-dialog" aria-labelledby="search-title">
+    <div class="dialog-head">
+      <h2 id="search-title">Поиск по карте</h2>
+      <form method="dialog"><button class="icon-btn" type="submit" aria-label="Закрыть"><svg><use href="#close"></use></svg></button></form>
+    </div>
+    <label class="search-query" for="search-field">Запрос</label>
+    <input id="search-field" class="search-field" type="search" placeholder="Понятие, формула или задача" autocomplete="off">
+    <div class="search-filters" role="group" aria-label="Фильтры поиска">
+      <label class="practice-picker">Дисциплина<select id="search-discipline"><option value="">Все дисциплины</option></select></label>
+      <label class="practice-picker">Тип материала<select id="search-type"><option value="">Все типы</option></select></label>
+      <label class="practice-picker">Источник<select id="search-source"><option value="">Все источники</option></select></label>
+    </div>
+    <div class="search-status-row">
+      <p id="search-status" role="status"></p>
+      <button id="search-reset" type="button" class="secondary" hidden>Сбросить фильтры</button>
+    </div>
+    <div id="search-suggestions" class="search-suggestions" hidden></div>
+    <div id="search-results" class="practice-list"></div>
+    <button id="search-more" type="button" class="secondary" hidden>Показать ещё</button>
+  </dialog>
+
+  <dialog id="solver" class="solver" aria-labelledby="solver-title">
+    <div class="solver-bar">
+      <button type="button" class="secondary" id="solver-close">Вернуться на карту</button>
+      <div class="map-link-controls" data-map-link-controls hidden>
+        <button type="button" class="secondary" data-copy-map-link>Скопировать ссылку</button>
+        <p data-map-link-local id="solver-map-link-local" hidden>Ссылка работает в браузере, где сохранена карта.</p>
+        <p data-map-link-feedback role="status"></p>
+        <input data-map-link-fallback type="text" aria-label="Ссылка для ручного копирования" readonly hidden>
+      </div>
+    </div>
+    <div class="solver-page">
+      <p class="solver-discipline" id="solver-discipline"></p>
+      <h2 id="solver-title" tabindex="-1"></h2>
+      <div class="solver-grid">
+        <section class="solver-statement" aria-labelledby="solver-statement-title">
+          <h3 id="solver-statement-title">Условие</h3>
+          <div id="solver-prompt"></div>
+          <figure class="reading-figure" id="solver-figure" hidden></figure>
+          <div class="solver-actions" id="solver-actions"></div>
+        </section>
+        <div id="solver-worksheet"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="relation-editor" class="wide-dialog" aria-labelledby="editor-title">
+    <div class="dialog-head">
+      <h2 id="editor-title">Редактировать связь</h2>
+      <button class="icon-btn" id="editor-close" type="button" aria-label="Закрыть"><svg><use href="#close"></use></svg></button>
+    </div>
+    <form id="edge-form" class="edge-form">
+      <div class="editor-grid">
+        <label>От понятия<select name="from" id="editor-from" required></select></label>
+        <label>К понятию<select name="to" id="editor-to" required></select></label>
+      </div>
+      <div class="editor-grid editor-title-row">
+        <label>Название<input name="title" id="editor-name" maxlength="110" required></label>
+        <label>Вид<select name="kind" id="editor-kind"></select></label>
+      </div>
+      <label>Формулировка<textarea name="explanation" id="editor-explanation" maxlength="1000" rows="3" required></textarea></label>
+      <label>Математическая основа<textarea name="mathBasis" id="editor-basis" maxlength="1150" rows="2"></textarea></label>
+      <label>Формула или уравнение<input name="equation" id="editor-equation" maxlength="180"></label>
+      <details class="editor-exercise">
+        <summary>Условия и доказательство</summary>
+        <label>Условия<textarea id="editor-conditions" rows="2" maxlength="1500"></textarea></label>
+        <label>Шаги обоснования по одному в строке<textarea id="editor-proof" rows="4" maxlength="12000"></textarea></label>
+      </details>
+      <details class="editor-exercise">
+        <summary>Задачи на связи</summary>
+        <label>Проба перед формулировкой<textarea id="editor-probe" rows="2" maxlength="900"></textarea></label>
+        <label>Раздел переноса<select id="editor-transfer-part"></select></label>
+        <label>Задача на перенос<textarea id="editor-transfer-prompt" rows="2" maxlength="900"></textarea></label>
+        <label>Сверка применения<textarea id="editor-transfer-check" rows="2" maxlength="700"></textarea></label>
+      </details>
+      <div class="editor-grid">
+        <label>Вес сигнала<input name="weight" id="editor-weight" type="number" min="0" max="4" step="0.01" required></label>
+        <label>Толщина, px<input name="width" id="editor-width" type="number" min="0.7" max="12" step="0.1" placeholder="По весу"></label>
+      </div>
+      <label class="checkbox-row"><input name="attraction" id="editor-attraction" type="checkbox"> Учитывать линию в притяжении</label>
+      <p class="editor-status" id="editor-error" role="status"></p>
+      <div class="editor-actions">
+        <button id="editor-remove" class="danger" type="button">Удалить связь</button>
+        <button id="editor-restore" class="secondary" type="button">Отменить последнюю правку</button>
+        <button class="primary" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <aside class="formula-preview" id="formula-preview" aria-labelledby="formula-preview-title" hidden>
+    <span class="formula-preview-kind" id="formula-preview-kind"></span>
+    <strong id="formula-preview-title"></strong>
+    <p id="formula-preview-summary"></p>
+    <div class="formula-preview-equation" id="formula-preview-equation"></div>
+    <a class="article-link" id="formula-preview-link" href="#article"></a>
+  </aside>
+
+  <dialog id="author-dialog" class="wide-dialog" aria-labelledby="author-title">
+    <div class="dialog-head"><h2 id="author-title"></h2><button class="icon-btn" type="button" data-close aria-label="Закрыть редактор"><svg><use href="#close"></use></svg></button></div>
+    <form id="author-form" class="edge-form">
+      <div id="author-inputs"></div>
+      <p id="author-error" role="alert"></p>
+      <div class="author-actions editor-bottom"><button type="button" class="danger" id="delete-entry">Удалить</button><button class="secondary" type="button" data-close>Отмена</button><button type="submit" class="primary">Сохранить</button></div>
+    </form>
+  </dialog>
+  <dialog id="map-library" class="wide-dialog" aria-labelledby="library-title">
+    <div class="dialog-head"><h2 id="library-title">Моя карта</h2><button class="icon-btn" type="button" data-close aria-label="Закрыть меню"><svg><use href="#close"></use></svg></button></div>
+    <p>Карта и ответы хранятся в этом браузере. Скачайте копию, чтобы перенести их на другое устройство.</p>
+    <div class="author-actions"><button class="secondary" id="export-map">Скачать карту</button><button class="secondary import-map">Загрузить из файла</button></div>
+    <div class="library-bar"><select id="library-kind" aria-label="Раздел карты"></select><button class="primary" id="library-create">Добавить</button></div>
+    <input type="search" class="search-field" id="library-filter" placeholder="Найти по названию" aria-label="Найти по названию">
+    <div class="practice-list" id="library-items"></div>
+  </dialog>
+  <input id="import-file" type="file" accept=".json,application/json" hidden>
+</body>
+</html>
