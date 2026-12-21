@@ -4,29 +4,25 @@ const $=id=>document.getElementById(id),bench=$('workbench'),body=document.body;
 const title=t=>({D:'Демидович № ',M:'Минорский № ',B:'С доски · '})[t.source]+t.number;
 const sorted=Problems.slice().sort((a,b)=>'DMB'.indexOf(a.source)-'DMB'.indexOf(b.source)||a.number.localeCompare(b.number,'ru',{numeric:true}));
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-let chosen,topic='',pane='tasks',preview=GraphEditor.make([]);
+let chosen,topic='',from='',pane='tasks',preview=GraphEditor.make([]);
 const viewer=PlotView($('preview'),()=>preview,()=>{});
-const topicItems=()=>sorted.filter(t=>t.tags.includes(topic)).sort((a,b)=>a.tags.indexOf(topic)-b.tags.indexOf(topic));
-function expand(on){
- body.classList.toggle('expanded',on);
- const btn=$('maximize');btn.querySelector('use').setAttribute('href',on?'#shrink':'#full');
- btn.setAttribute('aria-label',btn.title=on?'Вернуть карту':'Развернуть панель');
- const lab=on&&pane==='editor';
- $('lab-mode').setAttribute('aria-pressed',lab);
- if(!body.classList.contains('studying'))$('sheet-mode').setAttribute('aria-pressed',!lab);
+function topicItems(){
+ // A link shows shared problems first and examples of either endpoint next.
+ const rank=t=>t.tags.includes(topic)?t.tags.indexOf(topic)+(from&&!t.tags.includes(from)?100:0):200+t.tags.indexOf(from);
+ return sorted.filter(t=>t.tags.includes(topic)||(from&&t.tags.includes(from))).sort((a,b)=>rank(a)-rank(b))
 }
 function close(){
  if(bench.hidden)return;
- window.Sections?.pause();bench.hidden=true;expand(false);topic='';chosen=null;body.classList.remove('at-node')
+ window.Sections?.pause();bench.hidden=true;topic=from='';chosen=null
 }
 function dismiss(){CourseAtlas.clear();close()}
 function switchPane(name){
  pane=name;bench.dataset.pane=name;
  for(const button of $('bench-nav').children)button.setAttribute('aria-pressed',button.dataset.pane===name);
  $('task-guide').hidden=name==='editor';$('editor').hidden=name!=='editor';
- expand(body.classList.contains('expanded'));
- if(name==='editor'){if(innerWidth<721||innerHeight<640)expand(true);GraphEditor.show()}
+ if(name==='editor')GraphEditor.show();
  else if(chosen){window.Sections?.pause();problem()}
+ window.SheetScreen?.show()
 }
 function openEditor(){
  if(body.classList.contains('studying'))window.courseSheet();
@@ -35,7 +31,7 @@ function openEditor(){
   bench.hidden=false;$('node-title').innerHTML='<h2>Редактор функций</h2>';
   $('bench-nav').hidden=true
  }
- switchPane('editor');expand(true)
+ switchPane('editor')
 }
 function insert(key){
  let obj;try{obj=TablePlots(key);if(!obj.expressions)return}catch{return}
@@ -45,27 +41,29 @@ function openProblem(id){
  const t=Problems.find(t=>t.id===id);if(!t)return;
  window.courseSheet();CourseAtlas.open(t.tags[0]);
  chosen=t;list();problem();
- const selected=$('choices').querySelector('[aria-pressed=true]');
- selected?.scrollIntoView({block:'nearest',inline:'nearest'})
+ const listBox=$('choices'),selected=listBox.querySelector('[aria-pressed=true]');
+ if(selected){
+  const a=selected.getBoundingClientRect(),b=listBox.getBoundingClientRect();
+  listBox.scrollTop+=a.top-b.top-6;listBox.scrollLeft+=a.left-b.left-6
+ }
 }
 window.Lab={insert,openProblem,openEditor};
 window.addEventListener('show-node',e=>{
- topic=e.detail.id;$('node-title').innerHTML=e.detail.html;bench.hidden=false;
- body.classList.add('at-node');$('bench-nav').hidden=false;
+ topic=e.detail.id;from=e.detail.from||'';
+ $('node-title').innerHTML=e.detail.html;bench.hidden=false;$('bench-nav').hidden=false;
  $('number').value='';$('collection').value='topic';
  $('collection').options[0].textContent='По теме · '+topicItems().length;
- chosen=topicItems()[0];pane='tasks';expand(false);list();switchPane('tasks')
+ chosen=topicItems()[0];list();switchPane('tasks')
 });
 window.addEventListener('clear-node',close);
 $('lab-mode').onclick=openEditor;
 for(const name of ['study-mode','brand','sheet-mode'])$(name).addEventListener('click',()=>{if(!bench.hidden)dismiss()},true);
 $('close-bench').onclick=dismiss;
-$('maximize').onclick=()=>expand(!body.classList.contains('expanded'));
 $('bench-nav').onclick=e=>{if(e.target.dataset.pane)switchPane(e.target.dataset.pane)};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.defaultPrevented||e.key!=='Escape'||bench.hidden||body.classList.contains('hb-open')||!$('results').hidden||!$('extras-list').hidden)return;
  if(e.target.matches('input,textarea,select')){if(e.target.type!=='search')e.target.blur();return}
- e.preventDefault();if(body.classList.contains('expanded'))expand(false);else dismiss()
+ e.preventDefault();if($('atlas-main').scrollTop>0)window.SheetScreen.top();else dismiss()
 },true);
 const dropType='application/x-atlas-row';
 bench.ondragover=e=>{if(e.dataTransfer.types.includes(dropType)){e.preventDefault();e.dataTransfer.dropEffect='copy';bench.classList.add('drop')}};
@@ -141,11 +139,10 @@ function problem(){
  const more=$('prompt').querySelectorAll('details');
  for(const d of more)d.ontoggle=()=>{
   if(!d.open)return;
-  if(d.querySelector('.solution'))expand(true);
   d.scrollIntoView({block:'nearest'})
  }
 }
-$('plate').onclick=()=>{expand(true);switchPane('pictures');$('prompt').querySelector('details').open=true};
+$('plate').onclick=()=>{switchPane('pictures');$('prompt').querySelector('details').open=true};
 function openFromHash(){
 const anchor=location.hash.slice(1);
 if(/^plot=\d+:\d+:\d+$/.test(anchor))insert(anchor.slice(5));

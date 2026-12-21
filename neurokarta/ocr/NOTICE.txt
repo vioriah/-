@@ -1,0 +1,30 @@
+This directory includes selected files from Tesseract.js-core v7.0.0
+(https://github.com/naptha/tesseract.js-core), Apache License v2.0.
+The LSTM-only portable WebAssembly module is gzip-compressed for transfer.
+Tesseract OCR is provided under Apache License v2.0 by Google and contributors.
+See LICENSE for the Apache License v2.0.
+
+Russian and English LSTM models (4.0.0_best_int) are distributed by
+@tesseract.js-data/rus and @tesseract.js-data/eng, version 1.0.0,
+https://github.com/naptha/tessdata. The models originate from the
+Apache-2.0 Tesseract project. The packaging is released under MIT.
+
+Copyright (c) Balearica, Jerome Wu and the Tesseract.js contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

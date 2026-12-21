@@ -1,0 +1,43 @@
+/* The header stays accessible above two panels, each the full remaining height. */
+.atlas:not(.studying) #atlas-main{
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;
+ scrollbar-width:thin;scrollbar-gutter:stable;scrollbar-color:#bbcfd3 #f7fafb;
+}
+.sheet-viewport,.atlas #workbench{flex:0 0 100%;min-width:0}
+.sheet-viewport{display:flex;flex-direction:column;min-height:0}
+.studying .sheet-viewport{display:none}
+.atlas #workbench{min-height:360px;outline:none}
+.atlas #workbench[data-pane="editor"]{min-height:470px}
+.atlas #workbench #maximize{width:auto;color:var(--green);gap:7px;padding:0 11px;white-space:nowrap}
+.atlas #workbench #maximize .ico{width:18px;height:18px}
+#node-title .relation-art{width:145px;height:49px;flex:none}
+#node-title h2{overflow-wrap:anywhere}
+#workbench #choices,#workbench #problems,#workbench #problem-body,#workbench #tools{
+ overscroll-behavior-y:auto;
+}
+#workbench #visual{max-height:max(260px,calc(100dvh - 210px))}
+#workbench #visual img{max-height:max(260px,calc(100dvh - 210px))}
+#workbench #preview{min-height:200px}
+#workbench .cut-canvas{min-height:145px}
+#workbench #cut-reading{min-height:0;overflow:auto;max-height:44%}
+.sheet-moving #scene,#workbench canvas{touch-action:pan-y}
+
+@container bench (max-width:1050px){
+ #workbench #maximize span,#node-title .relation-art{display:none}
+ .atlas #workbench #maximize{width:36px;padding:0}
+}
+@container bench (max-width:960px){
+ #workbench #visual{height:clamp(245px,46dvh,430px)}
+}
+@container bench (max-width:720px){
+ #workbench #editor{overflow-y:auto}
+ #workbench #editor #tools{min-height:195px}
+ #workbench #editor #stage{flex:none;min-height:240px}
+ #workbench #editor.slicing #stage{min-height:320px}
+ #workbench #problem-body{min-height:0}
+ #workbench #visual img{max-height:clamp(245px,46dvh,430px)}
+}
+@media(max-width:720px){
+ .atlas #workbench[data-pane="editor"]{min-height:625px}
+}
+@media(min-width:721px){.atlas #workbench{overflow:clip}}

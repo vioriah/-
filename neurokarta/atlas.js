@@ -65,7 +65,7 @@ function annotation(e,i){
 }
 function setup(){
  $('glyphs').innerHTML=Object.entries(glyphs).map(([id,d])=>'<path id="'+id+'" d="'+d+'"/>').join('')+
- Object.values(colors).map(cl=>'<marker markerUnits="userSpaceOnUse" id="tip'+cl.slice(1)+'" refX="11.7" refY="6" markerWidth="13" markerHeight="12" viewBox="0 0 13 12" orient="auto"><path fill="'+cl+'" d="M0 0L12 6L0 12Z"/></marker>').join('');
+ Object.values(colors).map(cl=>'<marker markerUnits="userSpaceOnUse" id="tip'+cl.slice(1)+'" refX="13.5" refY="14" markerWidth="17" markerHeight="28" viewBox="0 0 17 28" orient="auto"><path fill="none" stroke="'+cl+'" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" d="M2.5 3L13.5 14L2.5 25"/></marker>').join('');
  const wires=edges.map((e,i)=>'<path d="'+e.path+'" stroke-width="'+(e.weight+6)+'" stroke="#fbfcfd" class="wire"/>'+path(e,i,'class="wire" id="wire'+i+'" stroke="'+c(e)+'" stroke-width="'+e.weight+'" opacity=".87" marker-end="url(#tip'+c(e).slice(1)+')"')).join('');
  const badge='<g fill="#19384d"><text x="69" y="61" font-size="20" font-weight="700" fill="#225979">МАТЕМАТИЧЕСКИЙ АНАЛИЗ</text><text x="68" y="132" font-size="54" font-weight="700">Интегралы и теория поля</text><text x="1200" y="100" font-size="24">Подпись на стрелке объясняет, как связаны понятия. Символ ∂ обозначает границу.</text><text x="5940" y="103" text-anchor="end" font-size="26" font-weight="700">165 узлов · 191 связь</text><path d="M65 177H5950M65 4204H5950" stroke="#c7d7df" stroke-width="2"/><text x="70" y="4240" font-size="18">Для формул Грина, Стокса и Гаусса предполагаются кусочно-гладкие границы и гладкость поля на всей области вместе с границей. Для повторных производных достаточно непрерывности вторых производных.</text><text x="5940" y="4240" font-size="18" text-anchor="end">U, f — скалярные поля · F = (P, Q, R) — векторное поле · ρ — плотность · n — единичная нормаль</text></g>';
  world.innerHTML=badge+wires+edges.map((e,i)=>path(e,i,'class="edge-hit"')).join('')+edges.map(annotation).join('')+nodes.map(vertex).join('');
@@ -287,23 +287,18 @@ function choose(key,fly=false){
  if(!key){clearSelect();return}
  const isEdge=key[0]===':',n=isEdge?edges[+key.slice(1)]:byId.get(key);
  if(!n)return;
- clearSelect();active=key;mark(key);card.hidden=false;board.classList.add('picked');
- const col=c(n), title=isEdge?n.txt.join(' '):n.t;
+ clearSelect();active=key;mark(key);
+ const col=c(n), title=isEdge?[byId.get(n.a).t,n.txt.join(' '),byId.get(n.b).t].join(' · '):n.t;
  window.dispatchEvent(new CustomEvent('atlas-choice',{detail:key}));
  if(!isEdge){const v=world.querySelector('[data-key="'+key+'"]');v.classList.add('selected');v.setAttribute('aria-pressed','true')}
  const img=isEdge?'<svg class="relation-art" viewBox="0 0 270 83" role="img" aria-label="'+enc(byId.get(n.a).t+' — '+byId.get(n.b).t)+'"><g color="'+c(byId.get(n.a))+'" transform="translate(55 42) scale(.89)">'+art(n.a)+'</g><path d="M111 42H159m-8-7 8 7-8 7" stroke="'+col+'" stroke-width="2.2" fill="none"/><g color="'+c(byId.get(n.b))+'" transform="translate(215 42) scale(.89)">'+art(n.b)+'</g></svg>':artImage(n);
  $('choice-contents').innerHTML=(isEdge?'':'<svg class="draw" role="img" aria-label="'+enc(n.t)+'" viewBox="-54 -46 108 92" color="'+col+'">'+art(n.id)+'</svg>')+'<div class="info"><h2><span class="chosen-dot" style="--dot:'+col+'"></span>'+enc(title)+'</h2>'+img+'</div>';
- const {x,y,k}=camera;
- if(!isEdge){
-  card.hidden=true;board.classList.remove('picked');
-  window.dispatchEvent(new CustomEvent('show-node',{detail:{id:key,html:$('choice-contents').innerHTML}}));
- }
- const screenY=(n.y-y)*k+height/2, cardY=card.offsetTop;
+ window.dispatchEvent(new CustomEvent('show-node',{detail:{
+  id:isEdge?n.b:key,from:isEdge?n.a:null,html:$('choice-contents').innerHTML
+ }}));
+ const {k}=camera;
  const minScale=width<650?Math.min(1,(width-44)/Math.max(n.w,305)):1.05;
  if(fly||k<.4){press('');to({x:n.x,y:n.y+(height>450?50:0)/minScale,k:minScale})}
- else if(!card.hidden&&screenY+n.h*k/2>cardY-12&&Math.abs(n.x-x)*k<(card.offsetWidth+n.w*k)*.5+10){
-  press('');to({x,y:y+(screenY+n.h*k/2-(cardY-19))/k,k})
- }
 }
 $('dismiss').onclick=clearSelect;
 const pts=new Map();let gesture=null;
@@ -368,6 +363,7 @@ function refresh(){
    matches.unshift(['expression', (type==='region'?'Показать пределы для ':'Построить ')+input,'#cf561a',term])
   }catch{}
  }
+ if(window.Bank)matches=Bank.suggestions(input,matches);
  res.innerHTML=matches.length?matches.map(([id,t,color],j)=>'<div id="opt'+j+'" class="result" role="option" data-pos="'+j+'" aria-selected="'+(j===0)+'"><i style="--dot:'+color+'"></i>'+enc(t)+'</div>').join(''):'<p>Ничего не найдено</p>';
  res.hidden=false;res.scrollTop=0;find.classList.add('search-open');q.setAttribute('aria-expanded','true');q.setAttribute('aria-activedescendant',matches.length?'opt0':'')
 }
@@ -377,6 +373,8 @@ function hideFind(){
 function startFind(){find.classList.add('search-open');q.focus();refresh()}
 function accept(j){
  const row=matches[j];if(!row)return;const expr=q.value.trim();hideFind();
+ if(row[0].startsWith('bank:')){Bank.open(row[0].slice(5),expr);return}
+ window.Bank?.leave();
  if(row[0]==='expression'){window.Lab.openEditor();GraphEditor.load([expr],3.2,'');return}
  if(row[0].startsWith('task:')){window.Lab.openProblem(row[0].slice(5));return}
  window.courseSheet?.();choose(row[0],true);S.focus({preventScroll:true})
@@ -400,7 +398,7 @@ document.addEventListener('pointerdown',e=>{
 menu.onclick=()=>more(false);
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.target.closest('.hb-panel,dialog[open],#workbench'))return;
- if(document.body.classList.contains('expanded')&&e.key!=='Escape'&&e.key!=='/')return;
+ if($('atlas-main').classList.contains('at-bench')&&e.key!=='Escape'&&e.key!=='/')return;
  if(e.key==='Escape'){
   if(!menu.hidden){more(false);mb.focus();return}
   if(!res.hidden){hideFind();return}
@@ -410,7 +408,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.target.matches('input,textarea'))return;
  if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.code==='KeyK')){e.preventDefault();startFind();return}
- if(e.ctrlKey||e.metaKey||e.altKey||document.body.classList.contains('studying'))return;
+ if(e.ctrlKey||e.metaKey||e.altKey||document.body.matches('.studying,.bank-on'))return;
  if(e.key==='0')focus('all');
  if(e.key==='+'||e.key==='=')zoom(1.25);if(e.key==='-')zoom(.8);
  if(e.key.startsWith('Arrow')&&menu.hidden){

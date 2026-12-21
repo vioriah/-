@@ -16,7 +16,7 @@
 <script src="atlas-data.js?v=f1857625" defer></script>
 <script src="diagrams.js" defer></script>
 <script src="synthesis.js?v=f1857625" defer></script>
-<script src="atlas.js?v=f1857625" defer></script>
+<script src="atlas.js?v=a07" defer></script>
 <script src="katex/katex.min.js" defer></script>
 <script src="tables.js" defer></script>
 <script src="imports.js" defer></script>
@@ -37,11 +37,23 @@
 <script src="slice3d.js" defer></script>
 <script src="graph-input.js" defer></script>
 <script src="sections.js" defer></script>
-<script src="workbench.js" defer></script>
+<script src="workbench.js?v=a07" defer></script>
+<link rel="stylesheet" href="screen.css">
+<link rel="stylesheet" href="bank.css">
+<script src="screen.js" defer></script>
+<script src="book-d.js" defer></script>
+<script src="book-m.js" defer></script>
+<script src="bank-library.js" defer></script>
+<script src="photo-ocr.js" defer></script>
+<script src="iterated.js" defer></script>
+<script src="bank-calc.js" defer></script>
+<script src="bank.js" defer></script>
 </head>
 <body class="atlas studying">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M3.8 6.5H7L9 3.6h6l2 2.9h3.2c1 0 1.8.8 1.8 1.8v10.2c0 1-.8 1.9-1.8 1.9H3.8c-1 0-1.8-.9-1.8-1.9V8.3c0-1 .8-1.8 1.8-1.8Z"/><circle cx="12" cy="13" r="4.2"/></symbol>
+<symbol id="stack" viewBox="0 0 24 24"><path d="M3 6.7 12 2l9 4.7-9 4.8L3 6.7Zm0 5.2 9 4.9 9-4.9M3 17l9 5 9-5"/></symbol>
 <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.1"/><path d="m16 16 5 5"/></symbol>
 <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2.5-2-6-2.5-10-1v14c4-1.6 7.5-1 10 1 2.5-2 6-2.6 10-1V5c-4-1.5-7.5-1-10 1v14"/></symbol>
 <symbol id="more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g></symbol>
@@ -65,11 +77,12 @@
  <button id="study-mode" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/><path d="M8 17h8a2.5 2.5 0 0 0 0-5H8a2.5 2.5 0 0 1 0-5h8"/></svg>Суть курса</button>
  <button id="sheet-mode" aria-pressed="false"><svg class="ico"><use href="#map"/></svg>Карта А0</button>
  <button id="lab-mode" aria-label="Редактор 3D" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5m-10 5v10"/></svg><span>Редактор</span> 3D</button>
+ <button id="bank-mode" aria-pressed="false" aria-label="Банк задач"><svg class="ico"><use href="#stack"/></svg><span>Банк<span> задач</span></span></button>
 </nav>
 <div id="finder">
  <div class="query"><svg class="ico"><use href="#magnify"/></svg>
  <input type="search" id="query" maxlength="300" autocomplete="off" placeholder="Понятие, № или формула" spellcheck="false" aria-label="Поиск по карте" role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="false">
- <kbd>/</kbd><button id="hide-search" class="small" aria-label="Закрыть поиск"><svg class="ico"><use href="#close"/></svg></button></div>
+ <button id="camera-search" class="small" title="Распознать задачу по фото" aria-label="Распознать задачу по фото"><svg class="ico"><use href="#camera"/></svg></button><kbd>/</kbd><button id="hide-search" class="small" aria-label="Закрыть поиск"><svg class="ico"><use href="#close"/></svg></button></div>
  <div id="results" class="float" role="listbox" aria-label="Результаты поиска" hidden></div>
 </div>
 <button class="square" id="mobile-search" aria-label="Найти понятие"><svg class="ico"><use href="#magnify"/></svg></button>
@@ -77,13 +90,62 @@
 <div id="extras"><button id="extras-btn" aria-expanded="false" aria-label="Конспект и другие материалы" class="square" title="Материалы"><svg class="ico"><use href="#more"/></svg></button>
 <div id="extras-list" class="float" hidden>
 <a href="formulas.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Исходный конспект <small>PDF</small></a>
-<a href="atlas.pdf?v=f1857625" target="_blank" rel="noopener"><svg class="ico"><use href="#map"/></svg>Лист А0 <small>PDF</small></a>
+<a href="atlas.pdf?v=a07" target="_blank" rel="noopener"><svg class="ico"><use href="#map"/></svg>Лист А0 <small>PDF</small></a>
 <a href="worked.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Список преподавателя <small>PDF</small></a>
 <a href="solutions.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Разборы задач <small>PDF</small></a>
 <hr>
 <a href="notebook.html"><svg class="ico"><use href="#folder"/></svg>Личные материалы</a>
 </div></div>
 </header>
+<input hidden type="file" id="scan-file" accept="image/*">
+<input hidden type="file" id="import-notes" accept=".json,application/json">
+<input hidden type="file" id="load-textbook" accept="application/pdf">
+<main id="bank" aria-label="Банк задач и разборов" hidden>
+ <div class="bk-heading">
+  <div class="bk-title"><button id="bank-home" aria-label="К списку задач"><svg class="ico"><use href="#stack"/></svg>Банк задач</button><span id="bk-crumb"></span></div>
+  <div class="bk-tools"><button data-photo class="bk-secondary"><svg class="ico"><use href="#camera"/></svg>По фото</button><button data-new class="bk-primary"><svg class="ico"><use href="#plus"/></svg>Новая задача</button></div>
+ </div>
+ <div id="bank-content">
+  <section id="bk-catalog">
+   <nav id="bk-sources" aria-label="Разделы банка"></nav>
+   <div class="bk-search"><svg class="ico"><use href="#magnify"/></svg><input id="bk-find" type="search" placeholder="Номер, тема или условие" aria-label="Найти в банке"></div>
+   <div id="bk-summary"></div>
+   <div id="bk-list"></div>
+   <div id="bk-files"><button id="export-bk">Выгрузить свои задачи</button><button id="import-bk">Импортировать</button></div>
+  </section>
+  <section id="bk-detail" hidden>
+   <div class="bk-panel">
+    <div id="bk-source" hidden></div>
+    <div id="bk-photo" hidden>
+     <div class="bk-row"><strong id="photo-title">Снимок</strong><button id="photo-close" class="small" aria-label="Убрать изображение"><svg class="ico"><use href="#close"/></svg></button></div>
+     <div id="bk-pages" hidden></div>
+     <div id="bk-crop"><canvas id="bk-scan"></canvas><div id="crop-frame" hidden></div></div>
+     <div class="bk-row"><span>Выделите одну задачу</span><button id="read-crop" class="bk-secondary">Распознать</button></div>
+     <progress id="ocr-progress" hidden value="0" max="1"></progress>
+     <div id="ocr-note" role="status"></div>
+    </div>
+    <label for="bk-input">Редактор выражения</label>
+    <textarea id="bk-input" spellcheck="false" maxlength="3500" rows="4" placeholder="Введите условие, вставьте фото или запишите формулу"></textarea>
+    <div id="bk-symbols"></div>
+    <details id="bk-config"><summary>Область и подынтегральная функция</summary>
+     <label for="bk-region">Границы области</label>
+     <textarea rows="2" id="bk-region" spellcheck="false" maxlength="550" placeholder="x^2+y^2&lt;=4; y&gt;=0"></textarea>
+     <div class="bk-pair"><label>Функция<input id="bk-density" value="1" spellcheck="false" maxlength="200"></label>
+     <label>Порядок и координаты<select id="bk-order"><option value="">Автоматически</option><option value="xy">dy dx</option><option value="yx">dx dy</option><option value="polar">Полярные</option><option value="radial">По дугам</option><option value="xyz">dz dy dx</option><option value="xzy">dy dz dx</option><option value="yxz">dz dx dy</option><option value="yzx">dx dz dy</option><option value="zxy">dy dx dz</option><option value="zyx">dx dy dz</option><option value="cyl">Цилиндрические</option><option value="sph">Сферические</option></select></label></div>
+    </details>
+    <button class="bk-primary" id="bk-solve">Разобрать задачу</button>
+    <div id="bk-note" role="status"></div>
+    <div id="bk-examples"></div>
+   </div>
+   <article id="bk-result">
+    <div id="bk-head"></div>
+    <div id="bk-drawing" hidden><canvas id="bk-plot" aria-label="Интерактивный чертёж к решению"></canvas><button class="bk-secondary" id="bk-to-plot">Открыть в редакторе 3D</button></div>
+    <div id="bk-steps"></div>
+    <div id="bk-similar"></div>
+   </article>
+  </section>
+ </div>
+</main>
 <main id="atlas-main">
 <section id="lesson" aria-label="Суть курса">
  <nav id="steps" aria-label="От области к интегралу поля"></nav>
