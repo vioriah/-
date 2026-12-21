@@ -67,7 +67,7 @@ function setup(){
  $('glyphs').innerHTML=Object.entries(glyphs).map(([id,d])=>'<path id="'+id+'" d="'+d+'"/>').join('')+
  Object.values(colors).map(cl=>'<marker markerUnits="userSpaceOnUse" id="tip'+cl.slice(1)+'" refX="11.7" refY="6" markerWidth="13" markerHeight="12" viewBox="0 0 13 12" orient="auto"><path fill="'+cl+'" d="M0 0L12 6L0 12Z"/></marker>').join('');
  const wires=edges.map((e,i)=>'<path d="'+e.path+'" stroke-width="'+(e.weight+6)+'" stroke="#fbfcfd" class="wire"/>'+path(e,i,'class="wire" id="wire'+i+'" stroke="'+c(e)+'" stroke-width="'+e.weight+'" opacity=".87" marker-end="url(#tip'+c(e).slice(1)+')"')).join('');
- const badge='<g fill="#19384d"><text x="69" y="61" font-size="20" font-weight="700" fill="#225979">МАТЕМАТИЧЕСКИЙ АНАЛИЗ</text><text x="68" y="132" font-size="54" font-weight="700">Интегралы и теория поля</text><text x="1200" y="100" font-size="24">Подпись на стрелке объясняет, как связаны понятия. Символ ∂ обозначает границу.</text><text x="5550" y="103" text-anchor="end" font-size="26" font-weight="700">165 узлов · 191 связь</text><path d="M65 177H5560M65 3310H5560" stroke="#c7d7df" stroke-width="2"/><text x="70" y="3352" font-size="18">Для формул Грина, Стокса и Гаусса предполагаются кусочно-гладкие границы и гладкость поля на всей области вместе с границей. Для повторных производных достаточно непрерывности вторых производных.</text><text x="5550" y="3352" font-size="18" text-anchor="end">U, f — скалярные поля · F = (P, Q, R) — векторное поле · ρ — плотность · n — единичная нормаль</text></g>';
+ const badge='<g fill="#19384d"><text x="69" y="61" font-size="20" font-weight="700" fill="#225979">МАТЕМАТИЧЕСКИЙ АНАЛИЗ</text><text x="68" y="132" font-size="54" font-weight="700">Интегралы и теория поля</text><text x="1200" y="100" font-size="24">Подпись на стрелке объясняет, как связаны понятия. Символ ∂ обозначает границу.</text><text x="5940" y="103" text-anchor="end" font-size="26" font-weight="700">165 узлов · 191 связь</text><path d="M65 177H5950M65 4204H5950" stroke="#c7d7df" stroke-width="2"/><text x="70" y="4240" font-size="18">Для формул Грина, Стокса и Гаусса предполагаются кусочно-гладкие границы и гладкость поля на всей области вместе с границей. Для повторных производных достаточно непрерывности вторых производных.</text><text x="5940" y="4240" font-size="18" text-anchor="end">U, f — скалярные поля · F = (P, Q, R) — векторное поле · ρ — плотность · n — единичная нормаль</text></g>';
  world.innerHTML=badge+wires+edges.map((e,i)=>path(e,i,'class="edge-hit"')).join('')+edges.map(annotation).join('')+nodes.map(vertex).join('');
  mini.innerHTML=edges.map(e=>'<path d="'+e.path+'" stroke="'+c(e)+'" fill="none" stroke-width="10" opacity=".22"/>').join('')+nodes.map(n=>'<rect x="'+(n.x-n.w/2)+'" y="'+(n.y-n.h/2)+'" width="'+n.w+'" height="'+n.h+'" rx="18" fill="'+c(n)+'" opacity="'+(['law','summary'].includes(n.kind)?1:.35)+'"/>').join('')+'<rect id="window" fill="#10645f10" stroke="#10645f" rx="65" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
  const adjust=()=>{const changes=Array.from(world.querySelectorAll('text[data-span]')).map(el=>[el,Number(el.dataset.span)/el.getComputedTextLength()]);for(const [el,k] of changes)if(k<1)el.setAttribute('transform','scale('+k+' 1)')};
@@ -115,24 +115,42 @@ function to(o,smooth=true){
   draw();if(t<1)anim=requestAnimationFrame(step)
  }anim=requestAnimationFrame(step)
 }
+// Fit each shortcut to the actual extents of its branch on the fixed sheet.
 const scenes={
- field:[1160,752,.94],area:[1158,1589,.94],circulation:[2470,1884,.88],volume:[2070,2673,.90],calc:[3810,3044,.9],theorems:[3550,1941,.83],final:[4850,1940,.78]
+ field:'U part grad F nabla lap div rot',
+ area:'D proj ysec xsec iter double dA L rt dl I1 len',
+ circulation:'I2 work orient closedL circF bdS',
+ volume:'triple volume layer bodymass flatV dvol out phi closedS',
+ calc:'sub bounds jac integrand one anti NL fxy multiply sym odd cancel trig reduce period',
+ theorems:'planeCirc rint circF bdS frot closedS green stokes gauss stex sphereflow',
+ final:'green stokes gauss fieldIntegral'
 };
 function focus(mode,animate=true){
  clearSelect();press(mode);
  if(mode==='all'){to({x:W/2,y:H/2+33/fit(),k:fit()},animate);return}
- let [x,y,k]=scenes[mode];
- if(mode==='final'){
-   k=Math.min(Math.max(.3,(height-104)/1210),(width-58)/1510);y=1938+32/k;x=4832;
-   if(width<790){x=5270;y=1952;k=Math.min((width-38)/550,(height-105)/406,1.1)}
- }else if(mode==='theorems'){
-   k=Math.min((height-105)/1240,(width-40)/1760);
-   if(width<880){k=Math.min((width-42)/538,(height-98)/1230);x=4367;y=1937+32/k}
-   else{x=4728-width/(2*k);y=1937+(height>690?16:27)/k}
- }else if(width<750){
-  const m={field:'grad',area:'double',circulation:'circF',volume:'triple',calc:'one'};const obj=byId.get(m[mode]);x=obj.x;y=obj.y;k=Math.min(.99,(width-42)/(obj.w+50))
- }else{k=Math.min(k,width/1670);x=Math.max(width/(2*k)-10,x)}
- to({x,y,k},animate);
+ const narrow=width<750;
+ let keys=scenes[mode];
+ if(width<1120)keys={
+  area:'proj ysec xsec iter double dA dl I1 len',
+  circulation:'work orient closedL circF bdS',
+  volume:'triple volume layer bodymass flatV dvol phi',
+  calc:'jac integrand one anti sym odd trig reduce'
+ }[mode]||keys;
+ if(narrow)keys={field:'grad',area:'double',circulation:'circF',volume:'triple',
+  calc:'one',theorems:'green stokes gauss',final:'fieldIntegral'}[mode];
+ const items=keys.split(' ').map(key=>byId.get(key));
+ const left=Math.min(...items.map(n=>n.x-n.w/2)),right=Math.max(...items.map(n=>n.x+n.w/2));
+ const top=Math.min(...items.map(n=>n.y-n.h/2)),bottom=Math.max(...items.map(n=>n.y+n.h/2));
+ const xPad=narrow?21:34,topPad=height<400?12:26,bottomPad=height<400?57:83;
+ const k=Math.max(fit(),Math.min(1.1,(width-2*xPad)/(right-left),Math.max(40,height-topPad-bottomPad)/(bottom-top)));
+ let x=(left+right)/2;
+ if(!narrow){
+  // Leave the preceding branch in view when the screen is wider than the laws.
+  if(mode==='final'||mode==='calc')x=Math.min(x,W-width/(2*k));
+  else if(mode==='theorems')x=right+18-width/(2*k);
+  else if(mode!=='circulation')x=Math.max(x,width/(2*k));
+ }
+ to({x,y:(top+bottom)/2+(bottomPad-topPad)/(2*k),k},animate);
 }
 function zoom(mult,ax=width/2,ay=height/2,smooth=true){
  press('');const cur=camera,k=clamp(cur.k*mult,fit(),3.3);
