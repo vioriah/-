@@ -10,24 +10,24 @@
 <link rel="preload" href="fonts/atlas-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/atlas-700.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="katex/katex.min.css">
-<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="atlas.css?v=9">
 <link rel="stylesheet" href="handbook.css">
 <link rel="stylesheet" href="course.css">
 <script src="atlas-data.js?v=f1857625" defer></script>
-<script src="diagrams.js" defer></script>
+<script src="diagrams.js?v=9" defer></script>
 <script src="synthesis.js?v=f1857625" defer></script>
-<script src="atlas.js?v=a07" defer></script>
+<script src="atlas.js?v=9" defer></script>
 <script src="katex/katex.min.js" defer></script>
 <script src="tables.js" defer></script>
 <script src="imports.js" defer></script>
 <script src="handbook.js" defer></script>
-<script src="geometry.js" defer></script>
+<script src="geometry.js?v=9" defer></script>
 <script src="concepts.js" defer></script>
 <script src="course.js" defer></script>
 <link rel="stylesheet" href="workbench.css">
-<script src="problems.js" defer></script>
+<script src="problems.js?v=9" defer></script>
 <script src="math-engine.js" defer></script>
-<script src="plot.js" defer></script>
+<script src="plot.js?v=9" defer></script>
 <link rel="stylesheet" href="sections.css">
 <script src="plane-sections.js" defer></script>
 <script src="solid-sections.js" defer></script>
@@ -36,18 +36,21 @@
 <script src="slice-plane-view.js" defer></script>
 <script src="slice3d.js" defer></script>
 <script src="graph-input.js" defer></script>
-<script src="sections.js" defer></script>
-<script src="workbench.js?v=a07" defer></script>
-<link rel="stylesheet" href="screen.css">
-<link rel="stylesheet" href="bank.css">
-<script src="screen.js" defer></script>
+<script src="sections.js?v=9" defer></script>
+<script src="workbench.js?v=9" defer></script>
+<link rel="stylesheet" href="screen.css?v=9">
+<link rel="stylesheet" href="bank.css?v=9">
+<script src="screen.js?v=9" defer></script>
 <script src="book-d.js" defer></script>
 <script src="book-m.js" defer></script>
-<script src="bank-library.js" defer></script>
-<script src="photo-ocr.js" defer></script>
+<script src="exercise-locations.js" defer></script>
+<script src="minor-steps.js" defer></script>
+<script src="bank-drawing.js" defer></script>
+<script src="bank-library.js?v=9" defer></script>
+<script src="photo-ocr.js?v=9" defer></script>
 <script src="iterated.js" defer></script>
-<script src="bank-calc.js" defer></script>
-<script src="bank.js" defer></script>
+<script src="bank-calc.js?v=9" defer></script>
+<script src="bank.js?v=9" defer></script>
 </head>
 <body class="atlas studying">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -90,7 +93,7 @@
 <div id="extras"><button id="extras-btn" aria-expanded="false" aria-label="Конспект и другие материалы" class="square" title="Материалы"><svg class="ico"><use href="#more"/></svg></button>
 <div id="extras-list" class="float" hidden>
 <a href="formulas.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Исходный конспект <small>PDF</small></a>
-<a href="atlas.pdf?v=a07" target="_blank" rel="noopener"><svg class="ico"><use href="#map"/></svg>Лист А0 <small>PDF</small></a>
+<a href="atlas.pdf?v=9" target="_blank" rel="noopener"><svg class="ico"><use href="#map"/></svg>Лист А0 <small>PDF</small></a>
 <a href="worked.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Список преподавателя <small>PDF</small></a>
 <a href="solutions.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Разборы задач <small>PDF</small></a>
 <hr>
@@ -116,17 +119,18 @@
   <section id="bk-detail" hidden>
    <div class="bk-panel">
     <div id="bk-source" hidden></div>
+    <button id="bk-upload" hidden><svg class="ico"><use href="#camera"/></svg><strong>Выбрать фотографию</strong><span>Перетащите снимок сюда или вставьте его из буфера обмена</span></button>
     <div id="bk-photo" hidden>
      <div class="bk-row"><strong id="photo-title">Снимок</strong><button id="photo-close" class="small" aria-label="Убрать изображение"><svg class="ico"><use href="#close"/></svg></button></div>
      <div id="bk-pages" hidden></div>
      <div id="bk-crop"><canvas id="bk-scan"></canvas><div id="crop-frame" hidden></div></div>
-     <div class="bk-row"><span>Выделите одну задачу</span><button id="read-crop" class="bk-secondary">Распознать</button></div>
+     <div class="bk-row"><button id="bk-whole" hidden>Вся страница</button><span id="bk-tip">Выделите одну задачу</span><button id="read-crop" class="bk-secondary">Распознать</button></div>
      <progress id="ocr-progress" hidden value="0" max="1"></progress>
      <div id="ocr-note" role="status"></div>
     </div>
     <label for="bk-input">Редактор выражения</label>
     <textarea id="bk-input" spellcheck="false" maxlength="3500" rows="4" placeholder="Введите условие, вставьте фото или запишите формулу"></textarea>
-    <div id="bk-symbols"></div>
+    <div id="bk-preview" hidden></div><div id="bk-symbols"></div>
     <details id="bk-config"><summary>Область и подынтегральная функция</summary>
      <label for="bk-region">Границы области</label>
      <textarea rows="2" id="bk-region" spellcheck="false" maxlength="550" placeholder="x^2+y^2&lt;=4; y&gt;=0"></textarea>
@@ -134,12 +138,16 @@
      <label>Порядок и координаты<select id="bk-order"><option value="">Автоматически</option><option value="xy">dy dx</option><option value="yx">dx dy</option><option value="polar">Полярные</option><option value="radial">По дугам</option><option value="xyz">dz dy dx</option><option value="xzy">dy dz dx</option><option value="yxz">dz dx dy</option><option value="yzx">dx dz dy</option><option value="zxy">dy dx dz</option><option value="zyx">dx dy dz</option><option value="cyl">Цилиндрические</option><option value="sph">Сферические</option></select></label></div>
     </details>
     <button class="bk-primary" id="bk-solve">Разобрать задачу</button>
+    <button id="bk-keep" class="bk-secondary" hidden>Сохранить в «Моих задачах»</button>
     <div id="bk-note" role="status"></div>
     <div id="bk-examples"></div>
    </div>
    <article id="bk-result">
     <div id="bk-head"></div>
-    <div id="bk-drawing" hidden><canvas id="bk-plot" aria-label="Интерактивный чертёж к решению"></canvas><button class="bk-secondary" id="bk-to-plot">Открыть в редакторе 3D</button></div>
+    <div id="bk-drawing" hidden><div id="bk-views" hidden></div><div class="bk-figure"><canvas id="bk-cut" hidden aria-label="Сечение области интегрирования"></canvas><canvas id="bk-plot" aria-label="Интерактивный чертёж к решению"></canvas><button class="bk-secondary" id="bk-to-plot">Открыть в редакторе 3D</button></div>
+     <div id="bk-controls" hidden><div class="bk-axis"><label for="bk-x"></label><input id="bk-x" type="range" min="0" max="1000" value="480"></div>
+     <div class="bk-axis"><label for="bk-y"></label><input id="bk-y" type="range" min="0" max="1000" value="425"></div>
+     <div id="bk-bounds"></div></div></div>
     <div id="bk-steps"></div>
     <div id="bk-similar"></div>
    </article>
@@ -183,6 +191,7 @@
   <nav id="bench-nav" aria-label="Материалы понятия">
    <button data-pane="tasks">Задания</button><button data-pane="pictures">Рисунки</button><button data-pane="editor">Редактор 3D</button>
   </nav>
+  <button id="bench-scan" class="square" aria-label="Задача по фото" title="Задача по фото"><svg class="ico"><use href="#camera"/></svg></button>
   <button id="maximize" class="square" aria-label="Развернуть панель"><svg class="ico"><use href="#full"/></svg></button>
   <button id="close-bench" class="square" aria-label="Закрыть панель" title="Закрыть панель"><svg class="ico"><use href="#close"/></svg></button>
  </div>

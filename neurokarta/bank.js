@@ -11,6 +11,7 @@ const key='atlas.bank.v1';
 let source='ready',limit=35,loaded=[],current=null,answer=null,scene,manual=false,revision=0,ocr=null,worker=null,workerTimer=null,pdfPage=0,book='',lastId='',panelTask=null,rememberMode;
 try{loaded=JSON.parse(localStorage.getItem(key)||'[]').map(cleanRow).filter(t=>t.text&&/^u[\w-]+$/.test(t.id))}catch{}
 const viewer=PlotView($('bk-plot'),()=>scene||GraphEditor.make([]),()=>{});
+const panels=BankDrawing(viewer,state=>{scene=state;viewer.draw()});
 function store(){
  try{localStorage.setItem(key,JSON.stringify(loaded));return true}catch{note('Браузер не сохранил запись. Выгрузите свои задачи из банка.');return false}
 }
@@ -107,10 +108,10 @@ function suggestions(input,matches){
 }
 function resetAsync(){
  revision++;ocr?.abort();ocr=null;worker?.terminate();worker=null;clearTimeout(workerTimer);
- $('bk-solve').disabled=false;$('ocr-progress').hidden=true;$('read-crop').disabled=false;
+ $('bk-whole').disabled=false;$('bk-solve').disabled=false;$('ocr-progress').hidden=true;$('read-crop').disabled=false;
 }
 function clearOutput(){
- answer=null;scene=null;$('bk-drawing').hidden=true;
+ answer=null;scene=null;$('bk-drawing').hidden=true;$('bk-keep').hidden=true;
  for(const k of ['bk-steps','bk-head','bk-similar'])$(k).replaceChildren();
  note('')
 }
@@ -121,6 +122,7 @@ const examples=[
  ['Двойной интеграл','∬_D (x+y) dx dy; D: x>=0; y>=0; x+y<=1'],
  ['Тело','Объём: x>=0; y>=0; z>=0; x+y+z<=2'],
  ['Поток','Поток F=(x,y,z) через сферу x^2+y^2+z^2=4'],
+ ['Открытая поверхность','Поток F=(x,y,z) через поверхность z=x^2+y^2, 0<=x<=2, 0<=y<=1, нормаль вверх'],
  ['Ротор','rot F=(y-z,z-x,x-y)'],
  ['Уравнение','x² − 5x + 6 = 0']
 ];
@@ -134,17 +136,32 @@ function setText(text,opts){
  region.value=p.region||'';density.value=p.density||'1';order.value=p.mode||'';
  manual=!!p.explicit;$('bk-config').open=!!region.value&&!/поток|циркуляц/i.test(text);
 }
+function preview(){
+ const out=$('bk-preview');
+ out.replaceChildren();out.hidden=true;
+ const source=field.value.trim();
+ if(source.length>700||!source)return;
+ const raw=source.replace(/(?:^|\s)№\s*\d{1,5}\.?/,'').replace(/^[А-ЯЁа-яё :]+/,'').trim();
+ if(!/[xyz∫∬∭²³=≤≥^]/.test(raw)||/[а-яё]/i.test(raw))return;
+ const tex=raw.replace(/∭/g,'\\iiint ').replace(/∬/g,'\\iint ').replace(/∫/g,'\\int ').replace(/\^(-?\d+(?:\.\d+)?)/g,'^{$1}').replace(/_(-?\d+)/g,'_{$1}')
+ .replace(/²/g,'^{2}').replace(/³/g,'^{3}').replace(/<=|≤/g,'\\le ').replace(/>=|≥/g,'\\ge ').replace(/\*/g,'\\cdot ').replace(/−/g,'-').replace(/\b(pi|sin|cos|tan|ln|log)\b/g,'\\$1 ').replace(/√\(([^()]*)\)|sqrt\(([^()]*)\)/g,(_,a,b)=>'\\sqrt{'+(a||b)+'}').replace(/[;\n]+/g,',\\quad ');
+ try{out.innerHTML=katex.renderToString(tex,{trust:false,strict:'ignore',maxExpand:200,maxSize:12});out.hidden=false}catch{}
+}
 function detail(text='',opts=null){
  resetAsync();enter();lastId=opts?.id||'';panelTask=null;current=null;
  $('bk-detail').hidden=false;$('bk-catalog').hidden=true;$('bk-crumb').textContent='Редактор';
  $('bk-photo').hidden=$('bk-source').hidden=true;
  $('bk-source').replaceChildren();$('bk-pages').hidden=true;$('ocr-note').textContent='';
  $('bank-content').scrollTop=0;result.scrollTop=0;document.querySelector('.bk-panel').scrollTop=0;
- setText(text,opts);clearOutput();intro()
+ $('bk-upload').hidden=$('bk-whole').hidden=true;$('bk-tip').textContent='Выделите одну задачу';
+ setText(text,opts);preview();clearOutput();intro()
 }
 function open(id,text=''){
  if(id==='new'){detail(text);field.focus();return}
- if(id==='photo'){$('hide-search').click();$('scan-file').click();return}
+ if(id==='photo'){
+  detail();$('bk-upload').hidden=false;
+  $('bk-upload').focus({preventScroll:true});return
+ }
  if(id==='mine'){catalog('mine');return}
  const custom=loaded.find(t=>t.id===id);
  if(custom){detail(custom.text,custom);if(custom.solved)analyze(false);else note('Уточните запись перед разбором.');return}
@@ -154,8 +171,8 @@ function open(id,text=''){
  detail(t.question);showKnown(t)
 }
 function showSimilar(text,data,t){
- const related=I.related(text,data,t?.id);
- $('bk-similar').innerHTML='<h3>Похожие задачи</h3>'+(related.length?related.map(row).join(''):'<p>Близких задач в указателях двух сборников не найдено.</p>')
+ const {similar:related,reason}=I.match(text,data,t?.id);
+ $('bk-similar').innerHTML='<h3>Похожие задачи</h3>'+(related.length?(t?'':'<p>'+esc(reason)+'</p>')+related.map(row).join(''):'<p>Близких задач в указателях двух сборников не найдено.</p>')
 }
 function showGraph(data){
  answer=data;$('bk-drawing').hidden=true;
@@ -164,7 +181,7 @@ function showGraph(data){
   scene=Object.assign(GraphEditor.make(data.expressions,data.range||3.2),data.options||{});
   scene.dim=GraphEditor.get3d(scene)?3:2;
   scene.drawings=scene.rows.map(row=>({color:row.color,geo:LabMath.geometry(LabMath.compile(row.value),scene)}));
-  $('bk-drawing').hidden=false;viewer.draw()
+  $('bk-drawing').hidden=false;panels.bind(data,scene)
  }catch{note('Откройте формулы в редакторе и проверьте параметры чертежа.')}
 }
 function header(name,title){
@@ -182,25 +199,31 @@ function showKnown(t){
  showGraph(data);
  $('bk-source').hidden=false;
  $('bk-source').innerHTML='<strong>'+esc(I.label(t))+'</strong>'+(t.source!=='B'?btn('data-original="'+t.source+parseInt(t.number)+'"','Страница сборника'):'');
- $('bk-steps').innerHTML=(t.hint?stepHtml({title:'С чего начать',body:t.hint},0):'')+
+ const steps=window.MinorSteps?.[t.id]||window.AreaSteps?.[t.id];
+ $('bk-steps').innerHTML=(steps?steps.map(stepHtml).join(''):(t.hint?stepHtml({title:'С чего начать',body:t.hint},0):'')+
   (scan?'<h3>Ход решения и ответ</h3><img class="bk-plate" src="plates/p'+t.page+'.webp" alt="Подробный разбор">'+
     '<details><summary>Чертёж из решения</summary><img class="bk-plate" src="plates/m'+t.page+'.webp" alt="Чертёж"></details>':
-    stepHtml({title:'Разбор и ответ',body:t.answer},1))+
+    stepHtml({title:'Разбор и ответ',body:t.answer},1)))+
   btn('data-lab="'+t.id+'"','Материалы под картой','bk-secondary');
  showSimilar(t.question,t,t);
 }
 function presented(data){
  header('Решение',data.title);showGraph(data);
- $('bk-steps').innerHTML=data.steps.map(stepHtml).join('')+
-  '<div class="bk-answer"><h3>Ответ</h3>'+(data.answerTex?'<div class="bk-math">'+math(data.answerTex)+'</div>':'')+(data.answer?'<p>'+esc(data.answer)+'</p>':'')+'</div>';
+ const steps=data.steps.at(-1)?.title==='Ответ'?data.steps.slice(0,-1):data.steps;
+ $('bk-steps').innerHTML=steps.map(stepHtml).join('')+
+  '<div class="bk-answer"><h3>Ответ</h3>'+(data.answerTex?'<div class="bk-math">'+math(data.answerTex)+'</div>':'')+(!data.answerTex&&data.answer?'<p>'+esc(data.answer)+'</p>':'')+'</div>';
  showSimilar(field.value,data)
 }
 function analyze(save=true){
  const text=field.value.trim();
  if(!text&&!region.value.trim()){note('Введите выражение или выберите снимок.');field.focus();return}
  resetAsync();clearOutput();
- const existing=!manual&&(panelTask&&current===text?panelTask:I.exact(text));
- if(existing){if(existing.ref){loadPage(existing);return}showKnown(existing);land();return}
+ const existing=!manual&&(panelTask&&current===text?panelTask:I.match(text).exact);
+ if(existing){
+  if(existing.ref){loadPage(existing);return}
+  if(!region.value&&field.value.trim()!==existing.question&&/^[а-яёdm.\d№ :]+$/i.test(text)&&photo.hidden)setText(existing.question);
+  preview();showKnown(existing);land();return
+ }
  const refs=I.refs(text);
  if(!manual&&refs.length&&/^(?:(?:задача|№)\s*)?\d+\.?$/i.test(text)){
   header('Выберите сборник','Номер есть в двух книгах');
@@ -211,8 +234,15 @@ function analyze(save=true){
  const finish=(data,error)=>{
   if(token!==revision)return;
   resetAsync();
-  const known=I.exact(text);
-  if(save&&!known)remember(input,!!data);
+  const match=I.match(text,data);
+  if(save&&(!match.exact||manual)){
+   const keep=$('bk-keep');
+   if(!match.similar.length||lastId||loaded.some(t=>asKey(t)===asKey(input)))remember(input,!!data);
+   else{
+    keep.hidden=false;keep.onclick=()=>{remember(input,!!data);keep.hidden=true};
+    note('В сборниках есть похожие задачи. Своё условие можно сохранить отдельно.')
+   }
+  }
   if(data)presented(data);
   else{
    header('Проверьте условие','Требуется уточнение');
@@ -224,7 +254,7 @@ function analyze(save=true){
  };
  $('bk-solve').disabled=true;header('Разбор задачи','Вычисляем…');
  try{
-  worker=new Worker('bank-worker.js');
+  worker=new Worker('bank-worker.js?v=9');
   worker.onmessage=e=>finish(e.data.data,e.data.error);
   worker.onerror=()=>finish(null,'Модуль вычислений не загрузился. Повторите попытку после обновления страницы.');
   workerTimer=setTimeout(()=>finish(null,'Не удалось завершить вычисление за 25 секунд. Попробуйте уточнить область.'),25000);
@@ -240,7 +270,37 @@ function land(){
 const photo=$('bk-photo'),frame=$('crop-frame'),canvas=$('bk-scan'),progress=$('ocr-progress'),status=$('ocr-note');
 const bookURL=code=>'books/'+(code==='M'?'minorsky':'demidovich')+'.pdf';
 const manuals={},pdfs={};
-let selected,origin,pageTask,bookFile;
+let selected,origin,pageTask,bookFile,bookSelection;
+function frameBounds(bounds){
+ selected=bounds;
+ frame.hidden=false;
+ ['left','top','width','height'].forEach((k,i)=>frame.style[k]=bounds[i]*100+'%');
+}
+function focusPage(sheet,box){
+ const whole=$('bk-whole');
+ let zoom=!!box;
+ whole.hidden=!box;
+ const draw=()=>{
+  displayImage(sheet);
+  if(!box)return;
+  whole.textContent=zoom?'Вся страница':'К номеру';
+  $('bk-tip').textContent='';
+  if(zoom){
+   const [,left,top,w,h]=box;
+   const dx=Math.max(0,Math.floor(sheet.width*left)),dy=Math.max(0,Math.floor(sheet.height*top));
+   canvas.width=Math.min(sheet.width-dx,Math.ceil(sheet.width*w));
+   canvas.height=Math.min(sheet.height-dy,Math.ceil(sheet.height*h));
+   canvas.getContext('2d').drawImage(sheet,-dx,-dy);
+   bookSelection=pageTask;
+   $('read-crop').textContent='Распознать задачу';
+   status.textContent='Проверьте, что в кадре всё условие. Выделение можно изменить на полной странице.';
+  }else{
+   frameBounds(box.slice(1));$('read-crop').textContent='Распознать фрагмент';
+   status.textContent='Выделите нужную часть страницы мышью или пальцем.';
+  }
+ };
+ whole.onclick=()=>{zoom=!zoom;draw()};draw()
+}
 function point(e){
  const r=canvas.getBoundingClientRect();
  return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]
@@ -266,13 +326,13 @@ function displayImage(src){
  canvas.width=src.width;canvas.height=src.height;
  const ctx=canvas.getContext('2d');
  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(src,0,0);
- clearCrop();$('bk-crop').hidden=false
+ clearCrop();bookSelection=null;$('bk-crop').hidden=false
 }
 async function recognize(){
  resetAsync();
  const token=revision;ocr=new AbortController();
  const [left,top,w,h]=selected||[0,0,1,1];
- progress.hidden=false;progress.value=0;$('read-crop').disabled=true;$('bk-solve').disabled=true;
+ progress.hidden=false;progress.value=0;$('read-crop').disabled=true;$('bk-whole').disabled=true;$('bk-solve').disabled=true;
  status.textContent='Читаем условие…';
  try{
   const copy=document.createElement('canvas');copy.width=Math.round(canvas.width*w);copy.height=Math.round(canvas.height*h);
@@ -281,16 +341,23 @@ async function recognize(){
   if(token!==revision)return;
   const str=await PhotoOCR.read(blob,(p,s)=>{if(token===revision){progress.value=p;status.textContent=s}},ocr.signal);
   if(token!==revision)return;
-  clearOutput();panelTask=null;current=null;setText(str.slice(0,3500));
+  clearOutput();panelTask=null;current=null;setText(str.slice(0,3500));preview();
   status.textContent='Проверьте знаки, степени и пределы перед разбором.';
-  const refs=I.refs(str);
+  const source=!selected&&bookSelection;
+  const refs=source?[I.get(source.id)]:I.refs(str);
+  const found=I.match(str);
+  if(!source&&found.exact&&!refs.some(t=>t.id===found.exact.id))refs.unshift(found.exact);
+  if(source&&!refs[0].ref&&String(I.number(str))===String(source.number)){
+   panelTask=refs[0];current=field.value.trim();
+   status.textContent='Для этого номера есть готовый разбор. Измените запись, чтобы решить свой вариант.';
+  }
   header('Снимок прочитан','Проверьте условие');
   $('bk-steps').innerHTML='<p class="bk-transcript">'+esc(str)+'</p>'+
    (refs.length?'<h3>Возможные совпадения по номеру</h3>'+refs.map(row).join(''):'')+
    '<p>Исправьте неточности в редакторе выражения и нажмите «Разобрать задачу».</p>';
   field.focus({preventScroll:true});field.scrollIntoView({block:'center',behavior:'smooth'})
  }catch(e){if(token===revision)status.textContent=e.message}
- finally{if(token===revision){progress.hidden=true;$('read-crop').disabled=false;$('bk-solve').disabled=false;ocr=null}}
+ finally{if(token===revision){progress.hidden=true;$('bk-whole').disabled=false;$('read-crop').disabled=false;$('bk-solve').disabled=false;ocr=null}}
 }
 async function startPhoto(file){
  if(!file)return;
@@ -307,7 +374,9 @@ async function startPhoto(file){
  }catch(e){status.textContent='Не получилось открыть изображение. Подойдёт снимок JPG, PNG или WebP до 35 МБ.'}
 }
 function pickPDF(code){bookFile=code;$('load-textbook').click()}
-async function loadPage(t,page=t.page){
+async function loadPage(t,page){
+ const box=window.ExerciseLocations?.[t.source]?.[parseInt(t.number)];
+ page=page??box?.[0]??t.page;
  detail();pageTask=t;book=t.source;pdfPage=page;
  const token=revision,code=book;
  const label=I.label(t);$('bk-crumb').textContent=label;
@@ -316,8 +385,10 @@ async function loadPage(t,page=t.page){
  $('bk-source').innerHTML='<strong>'+esc(label)+'</strong>'+btn('data-filter="'+code+'"','К разделам');
  const known=I.get(t.id);
  $('bk-steps').innerHTML=(known&&!known.ref?btn('data-item="'+known.id+'"','Открыть готовый разбор','bk-primary'):'')+
-  '<p>Выделите условие на странице и нажмите «Распознать фрагмент». При необходимости захватите и общую формулировку перед группой задач.</p>';
+  (box?.[0]===page?'<p>Проверьте фрагмент слева и нажмите «Распознать задачу». Если условие начинается выше, откройте всю страницу и выделите его целиком.</p>':
+  '<p>Выделите условие на странице и нажмите «Распознать фрагмент». При необходимости захватите и общую формулировку перед группой задач.</p>');
  if(location.hostname.endsWith('github.io')&&!manuals[code]){
+  $('bk-steps').querySelector('p')?.remove();
   $('bk-steps').innerHTML+='<p>В публичной версии есть указатель по номерам и темам. Для просмотра страницы выберите свой PDF этого издания. Файл останется в браузере.</p>'+btn('data-local="'+code+'"','Выбрать PDF','bk-secondary');
   return
  }
@@ -339,11 +410,12 @@ async function loadPage(t,page=t.page){
   const target=document.createElement('canvas');target.width=Math.ceil(vp.width);target.height=Math.ceil(vp.height);
   await sheet.render({canvasContext:target.getContext('2d'),viewport:vp}).promise;
   if(token!==revision)return;
-  displayImage(target);
   $('photo-title').textContent=I.names[code]+' · PDF';
   $('bk-pages').innerHTML=btn('data-jump="-1" aria-label="Предыдущая страница" '+(p<=1?'disabled':''),'‹')+'<input aria-label="Страница сборника" id="page-number" type="number" min="1" max="'+doc.numPages+'" value="'+p+'"> / '+doc.numPages+btn('data-jump="1" aria-label="Следующая страница" '+(p>=doc.numPages?'disabled':''),'›')+(manuals[code]?'':'<a href="'+bookURL(code)+'#page='+p+'" target="_blank" rel="noopener">Открыть PDF</a>');
   $('page-number').onchange=e=>loadPage(t,Number(e.target.value)||p);
   $('read-crop').disabled=false;status.textContent=I.books[code].approx?'Номер страницы ориентировочный. Проверьте соседние страницы.':'';
+  focusPage(target,box?.[0]===p?box:null);
+  if(t.id==='D2388')status.textContent='В этом издании после № 2387 идёт № 2389. Уточните номер или вставьте своё условие.';
   sheet.cleanup()
  }catch(err){
   if(token!==revision)return;
@@ -359,7 +431,8 @@ $('load-textbook').onchange=e=>{
  manuals[bookFile]=f;delete pdfs[bookFile];
  loadPage(pageTask?.source===bookFile?pageTask:I.reference(bookFile,1))
 };
-$('camera-search').onclick=()=>open('photo');
+$('camera-search').onclick=$('bench-scan').onclick=()=>open('photo');
+$('bk-upload').onclick=()=>$('scan-file').click();
 document.addEventListener('paste',e=>{
  const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));
  if(f&&!document.querySelector('dialog[open]')){e.preventDefault();startPhoto(f)}
@@ -376,7 +449,8 @@ $('bk-find').oninput=()=>{limit=35;group=null;renderList()};
 $('bk-solve').onclick=()=>analyze();
 $('bk-to-plot').onclick=()=>{
  if(!answer)return;
- leave();Lab.openEditor();GraphEditor.load(answer.expressions,answer.range||3.2,answer.title,answer.options||{});
+ const v=panels.selected()||answer;
+ leave();Lab.openEditor();GraphEditor.load(v.expressions,v.range||3.2,v.title,v.options||{});
  $('return-solution').hidden=false
 };
 const ret=document.createElement('button');ret.id='return-solution';ret.textContent='К разбору';ret.hidden=true;
@@ -389,7 +463,7 @@ function invalidate(){
  if(!panelTask&&photo.hidden)$('bk-source').hidden=true;
  if(!manual){const r=BankCalc.read(field.value);region.value=r.region;density.value=r.density;order.value=r.mode||''}
 }
-field.oninput=()=>{manual=false;invalidate();if(region.value&&!/поток|циркуляц/i.test(field.value))$('bk-config').open=true};
+field.oninput=()=>{manual=false;invalidate();preview();if(region.value&&!/поток|циркуляц/i.test(field.value))$('bk-config').open=true};
 for(const el of [region,density,order])el.oninput=()=>{manual=true;invalidate()};
 field.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();analyze()}};
 $('bank').onclick=e=>{
@@ -399,7 +473,7 @@ $('bank').onclick=e=>{
   b.disabled=true;
   fetch('./ocr/sector-example.png').then(r=>r.blob()).then(startPhoto).catch(()=>note('Не удалось открыть пример.')).finally(()=>b.disabled=false)
  }
- else if('photo'in d)open('photo');
+ else if('photo'in d){if($('bk-detail').hidden||$('bk-upload').hidden)open('photo');else $('scan-file').click()}
  else if('new'in d)open('new');
  else if(d.filter)catalog(d.filter);
  else if(d.item)open(d.item);

@@ -1,11 +1,12 @@
 // Local OCR. Images are decoded in this tab and sent only to its own worker.
 (()=>{
  'use strict';
- const base=new URL('ocr/reader.js',document.currentScript?.src||document.baseURI);
+ const base=new URL('ocr/reader.js?v=9',document.currentScript?.src||document.baseURI);
  const superscripts='⁰¹²³⁴⁵⁶⁷⁸⁹';
  const letters={х:'x',у:'y',а:'a',с:'c',р:'p',е:'e',т:'t',Х:'x',У:'y',А:'A',С:'C',Р:'P',Е:'E',О:'O',В:'B'};
  function normalize(value){
   const clean=String(value??'').normalize('NFC')
+    .replace(/^(\d{3,4})[*%]+[.,]?(?=\s+[А-ЯЁ])/gm,'$1.')
     .replace(/[\u00AD\u200B\u200E\u200F\uFEFF]/g,'').replace(/\r\n?/g,'\n')
     .replace(/([а-яё])[-‐]\n\s*([а-яё])/g,'$1$2')
     .replace(/[−–—‑‐]/g,'-').replace(/[×⋅·∙]/g,'*').replace(/[∕÷]/g,'/')
@@ -20,10 +21,20 @@
     .replace(/^(\s*)[рРдД]\s*:\s*(?=[хуxyz0-9(])/gim,'$1D: ');
   return clean.split('\n').map(line=>{
    line=line.replace(/(?<=\d)\s*go\s*(?=[-\d])/g,' до ').replace(/[ОOоo](?=[<>]=?)/g,'0');
+   if(/(?:^|\s)[гrρ]\s*(?:со[всs]|cos|соs)\s*[фφϕ]\s*=/iu.test(line))line=line
+    .replace(/(^|\s)[гrρ]\s*(?:со[всs]|cos|соs)\s*[фφϕ]\s*=/giu,'$1r cos φ =')
+    .replace(/(^|\s)[гrρ]\s*=(?=\s*[\dаa])/giu,'$1r =');
    const double=/[dа][хуxyz]\s*[dа][хуxyz]/i.test(line);
    if(double)line=line.replace(/^(?:Л|JI|II|JJ|∬)(?=\s|\()/,'∫∫');
    const hasIntegral=/интеграл|∫|[dд][хуxyz]/i.test(line)||/(?:^|\s)[JIl|\[]/.test(line)&&/а[хуxyz]/i.test(line);
    line=line.replace(/(?<![а-яё])[dд][хуxyz](?=$|[^а-яё])/gi,s=>'d'+(letters[s[1]]||s[1]).toLowerCase());
+   if(hasIntegral){
+    // In the form ∫ dx ∫ f(x,y) dy the leading d may look like a.
+    // Only correct it directly between integrals or in a pair of differentials.
+    line=line.replace(/(∫(?:_\S+)?\s*)[aа]([хуxyz])(?=\s*∫)/g,(_,pre,v)=>pre+'d'+(letters[v]||v));
+    if(/∫.*∫|∬/.test(line))line=line
+     .replace(/([dаa][хуxyz])\s*([dаaЧ][хуxyz])(?=\s|$|[.,;])/g,(_,a,b)=>'d'+(letters[a[1]]||a[1])+' d'+(letters[b[1]]||b[1]));
+   }
    if(double||hasIntegral)line=line.replace(/(?<![а-яё\d])[а][хуxyz](?=$|\s+d[xyz]|\s+а[ху]|\s+от)/gi,s=>'d'+(letters[s[1]]||s[1]).toLowerCase());
    line=line.replace(/[a-zа-яё]+/gi,(word,pos,str)=>{
     if(/[а-яё]/i.test(word)){
@@ -34,8 +45,10 @@
     return [...word].map(ch=>letters[ch]||ch).join('').replace(/[XYZ]/g,ch=>ch.toLowerCase());
    });
    if(hasIntegral)line=line.replace(/(^|\s)[\[|JIl∫]{1,3}(?=\s|_|[a-z](?:\b|\^))/g,(s,prefix)=>prefix+'∫'.repeat(Math.min(3,s.trim().length)));
+   if(hasIntegral)line=line.replace(/∫\s+∫/g,'∫∫');
    return line.replace(/[ \t\u00a0]+/g,' ').trim();
-  }).filter(Boolean).join('\n');
+  }).filter(Boolean).join('\n')
+   .replace(/(∫∫[^\n]*?d[xy] d[xy][.,]?)\n[({]5\)(?=\nесли S )/gi,'$1\n(S)');
  }
  async function decode(blob){
   if(!(blob instanceof Blob)||!blob.size)throw Error('Выберите фотографию или снимок экрана.');

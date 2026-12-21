@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),bench=$('workbench'),body=document.body;
 const title=t=>({D:'Демидович № ',M:'Минорский № ',B:'С доски · '})[t.source]+t.number;
 const sorted=Problems.slice().sort((a,b)=>'DMB'.indexOf(a.source)-'DMB'.indexOf(b.source)||a.number.localeCompare(b.number,'ru',{numeric:true}));
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-let chosen,topic='',from='',pane='tasks',preview=GraphEditor.make([]);
+let currentTask,chosen,topic='',from='',pane='tasks',preview=GraphEditor.make([]);
 const viewer=PlotView($('preview'),()=>preview,()=>{});
 function topicItems(){
  // A link shows shared problems first and examples of either endpoint next.
@@ -16,11 +16,14 @@ function close(){
  window.Sections?.pause();bench.hidden=true;topic=from='';chosen=null
 }
 function dismiss(){CourseAtlas.clear();close()}
-function switchPane(name){
+function switchPane(name,loadTask=false){
  pane=name;bench.dataset.pane=name;
  for(const button of $('bench-nav').children)button.setAttribute('aria-pressed',button.dataset.pane===name);
  $('task-guide').hidden=name==='editor';$('editor').hidden=name!=='editor';
- if(name==='editor')GraphEditor.show();
+ if(name==='editor'){
+  GraphEditor.show();
+  if(loadTask&&chosen&&currentTask!==chosen.id)loadChosen()
+ }
  else if(chosen){window.Sections?.pause();problem()}
  window.SheetScreen?.show()
 }
@@ -49,7 +52,7 @@ function openProblem(id){
 }
 window.Lab={insert,openProblem,openEditor};
 window.addEventListener('show-node',e=>{
- topic=e.detail.id;from=e.detail.from||'';
+ currentTask=null;topic=e.detail.id;from=e.detail.from||'';
  $('node-title').innerHTML=e.detail.html;bench.hidden=false;$('bench-nav').hidden=false;
  $('number').value='';$('collection').value='topic';
  $('collection').options[0].textContent='По теме · '+topicItems().length;
@@ -59,11 +62,11 @@ window.addEventListener('clear-node',close);
 $('lab-mode').onclick=openEditor;
 for(const name of ['study-mode','brand','sheet-mode'])$(name).addEventListener('click',()=>{if(!bench.hidden)dismiss()},true);
 $('close-bench').onclick=dismiss;
-$('bench-nav').onclick=e=>{if(e.target.dataset.pane)switchPane(e.target.dataset.pane)};
+$('bench-nav').onclick=e=>{if(e.target.dataset.pane)switchPane(e.target.dataset.pane,true)};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.defaultPrevented||e.key!=='Escape'||bench.hidden||body.classList.contains('hb-open')||!$('results').hidden||!$('extras-list').hidden)return;
  if(e.target.matches('input,textarea,select')){if(e.target.type!=='search')e.target.blur();return}
- e.preventDefault();if($('atlas-main').scrollTop>0)window.SheetScreen.top();else dismiss()
+ e.preventDefault();if(document.body.scrollTop>0)window.SheetScreen.top();else dismiss()
 },true);
 const dropType='application/x-atlas-row';
 bench.ondragover=e=>{if(e.dataTransfer.types.includes(dropType)){e.preventDefault();e.dataTransfer.dropEffect='copy';bench.classList.add('drop')}};
@@ -109,6 +112,11 @@ const paths={
  M2418:[['bdS','circF','stokes','fieldIntegral'],['IS2','frot','stokes','fieldIntegral']]
 };
 for(const id in TwoMethods)TwoMethods[id]=TwoMethods[id].map(([heading,body],i)=>'<details class="approach"><summary>'+heading+'</summary><p>'+body+'</p><button class="region-button" data-approach="'+i+'">Показать путь на карте</button>'+(i===1?'<button class="region-button" id="open-reduction">Открыть интеграл в редакторе</button>':'')+'</details>').join('');
+function loadChosen(){
+ const t=chosen;
+ GraphEditor.load(t.expressions,t.range,title(t)+' · '+t.title,Sections.taskOptions(t.id));
+ currentTask=t.id
+}
 function problem(){
  const t=chosen;if(!t)return;
  const hasImage=t.source!=='M'&&t.page>0;
@@ -129,7 +137,11 @@ function problem(){
   preview=GraphEditor.make(t.expressions,t.range);preview.dim=GraphEditor.get3d(preview)?3:2;
   preview.drawings=preview.rows.map(row=>({color:row.color,geo:LabMath.geometry(LabMath.compile(row.value),preview)}));viewer.draw()
  }
- $('build-task').onclick=()=>{openEditor();GraphEditor.load(t.expressions,t.range,title(t)+' · '+t.title,Sections.taskOptions(t.id))};
+ const solve=document.createElement('button');
+ solve.className='task-bank-button';solve.textContent='Разобрать задачу';
+ solve.onclick=()=>window.Bank.open(t.id);
+ $('build-task').after(solve);
+ $('build-task').onclick=()=>{openEditor();loadChosen()};
  if(extra)$('other-cone').onclick=()=>{openEditor();GraphEditor.load(['x^2/a^2+y^2/b^2=z^2/c^2;0<=z<=b'],2,title(t)+' · эллиптический конус')};
  for(const btn of $('prompt').querySelectorAll('[data-approach]'))btn.onclick=()=>{window.courseSheet();CourseAtlas.route(paths[t.id][Number(btn.dataset.approach)])};
  if($('open-reduction'))$('open-reduction').onclick=()=>{

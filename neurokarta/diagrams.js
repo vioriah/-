@@ -19,7 +19,7 @@ const loop=(fn,a=0,b=tau,n=60)=>'M'+Array.from({length:n+1},(_,i)=>point(fn(a+i*
 const line=(a,b,opt='')=>path('M'+point(a)+'L'+point(b),opt);
 const arrow=(a,b,k=5)=>{
  const t=Math.atan2(b[1]-a[1],b[0]-a[0]),p=t1=>[b[0]-k*cos(t1),b[1]-k*sin(t1)];
- return line(a,b)+path('M'+point(p(t-.5))+'L'+point(b)+'L'+point(p(t+.5)),'fill="none"');
+ return line(a,b)+path('M'+point(p(t-Math.PI/4))+'L'+point(b)+'L'+point(p(t+Math.PI/4)),'fill="none"');
 };
 const oval=(rx,ry,x=0,y=0,attr='')=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" '+attr+'/>';
 const disk='fill="currentColor" fill-opacity=".08"', hair='stroke-width="1" opacity=".62"', dash='stroke-dasharray="3 3" opacity=".62"';

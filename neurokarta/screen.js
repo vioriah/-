@@ -1,11 +1,11 @@
-// Two consecutive pages share the existing top bar. The map stays mounted so
+// The map and its header form the first page. The workbench fills the second. The map stays mounted so
 // returning to it does not lose zoom, position, the selection or editor state.
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const main=$('atlas-main'),bench=$('workbench'),sheet=document.createElement('div');
+const main=document.body,atlas=$('atlas-main'),bench=$('workbench'),sheet=document.createElement('div');
 sheet.className='sheet-viewport';
-main.insertBefore(sheet,$('shortcuts'));
+atlas.insertBefore(sheet,$('shortcuts'));
 sheet.append($('shortcuts'),$('board'));
 bench.tabIndex=-1;
 bench.setAttribute('aria-labelledby','node-title');
@@ -40,7 +40,7 @@ function show(){
   if(!bench.contains(document.activeElement)&&!document.querySelector('dialog[open],.hb-panel:not([hidden])')){
    bench.focus({preventScroll:true})
   }
-  move(sheet.offsetHeight)
+  move(main.clientHeight)
  })
 }
 function top(){

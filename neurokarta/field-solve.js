@@ -299,14 +299,18 @@ function graphDisk(data,f,rad,graph,sign,circ){
    raw`\oint_L\mathbf F\cdot d\mathbf r=\iint_S\operatorname{rot}\mathbf F\cdot\mathbf n\,dS,\qquad \operatorname{rot}\mathbf F=${vec(vector.map(p=>show(p)))}`));
  }
  const disk='x^2+y^2<='+rad.r2;
+ // In the task editor the full derivation includes orientation in the
+ // projected density. Do not reverse its sign again at the end.
+ const direct=!circ&&window.OpenFlux?.derive(data,graph,sign);
  if(!plane){
-  steps.push(step('Находим ориентированный элемент площади','Берём нормаль вверх. Векторное произведение касательных уже учитывает увеличение площади при наклоне.',
+  if(direct){steps.push(...direct.steps);sign=1}
+  else steps.push(step('Находим ориентированный элемент площади','Берём нормаль вверх. Векторное произведение касательных уже учитывает увеличение площади при наклоне.',
    raw`z=${show(graph)},\quad \mathbf n\,dS=(-z_x,-z_y,1)\,dx\,dy=${vec([show(dx),show(dy),'1'])}\,dx\,dy`));
   expr.push('z='+surface+';'+disk)
  }
- const g=add(mul(lift(vector[0],graph),dx),mul(lift(vector[1],graph),dy),lift(vector[2],graph));
- steps.push(step('Проецируем на круг',plane?'Внутри окружности получаем диск.':'Подставляем z из уравнения поверхности и берём скалярное произведение с полученным вектором.',
-  raw`D:\ x^2+y^2\le ${numberOrSquare(rad)},\quad g(x,y)=${show(g)},\quad I=\iint_D g(x,y)\,dx\,dy`));
+ const g=direct?direct.g:add(mul(lift(vector[0],graph),dx),mul(lift(vector[1],graph),dy),lift(vector[2],graph));
+ steps.push(step('Проецируем на круг',plane?'Внутри окружности получаем диск.':direct?'На каждом элементе проекции поток равен произведению плотности g на площадь этого элемента.':'Подставляем z из уравнения поверхности и берём скалярное произведение с полученным вектором.',
+  raw`D:\ x^2+y^2\le ${numberOrSquare(rad)},\quad g(x,y)=${show(g)},\quad ${circ?'\\Gamma':'\\Phi'}=\iint_D g(x,y)\,dx\,dy`));
  const result=diskSteps(steps,g,rad,circ?'\\Gamma':'\\Phi');
  if(sign<0)steps.push(reverse());
  const xx=rad.r+'*cos(t)',yy=rad.r+'*sin(t)';
@@ -440,7 +444,7 @@ function analyse(data,circ){
  // Do not infer a whole ball from a sphere in a problem about its intersection.
  const words=t.toLowerCase(),negDir=/вниз|внутрен|внутрь|отрицательн|по часовой|по движению часовой/.test(words);
  const sign=negDir?-1:1;
- const normalUp=/вверх|положительн/.test(words),normalDown=/вниз/.test(words);
+ const normalUp=/вверх|положительн/.test(words),normalDown=/вниз|отрицательн/.test(words);
  const closed=/(?<!не)замкнут|границ[ауые]|оболочк|поверхност[ьи] тела|полный поток/.test(words);
  const compact=t.replace(/[а-яё]+/gi,';').replace(/\n/g,';').replace(/\s+/g,'').replace(/[!?]/g,'').replace(/\.(?=;|$)/g,'');
  const eqs=compact.split(/[,;:\n]/).map(s=>s.replace(/^[A-QS-Z]=/,'')).filter(s=>/[=<>]/.test(s)&&s.length>1);
@@ -471,7 +475,7 @@ function analyse(data,circ){
   const rad=sphere?fromEquation(sphere):radFromWord;need(rad);
   const constraints=eqs.filter(s=>s!==sphere&&!/^R=/.test(s));
   need(constraints.every(s=>/^(?:z[<>]=?0|0[<>]=?z)$/.test(s)));
-  const up=/верхн/.test(words)||constraints.some(s=>/z>=?0|0<=?z/.test(s));
+  const up=/(?<![а-яё])верхн/.test(words)||constraints.some(s=>/z>=?0|0<=?z/.test(s));
   const down=/нижн/.test(words)||constraints.some(s=>/z<=?0|0>=?z/.test(s));
   need(!(up&&down));
   const half=up?1:down?-1:0;
@@ -547,5 +551,7 @@ function solve(text){
   return differential(data,wantDiv,wantCurl,point)
  }catch{return null}
 }
-return {solve}
+// Shared exact algebra for open surfaces. Keep the scalar grammar and
+// rational arithmetic identical in both field solvers.
+return {solve,polyAPI:{normalise,vectorText,poly,show,diff,lift,add,mul,scale,degree,frac,term,number,val,product,vec,step,need,minus}}
 })();

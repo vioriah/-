@@ -62,7 +62,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #158d
 .edge-hit{fill:none;stroke:transparent;stroke-width:18;pointer-events:stroke}
 .annotation rect{fill:#fbfcfd}
 .annotation:hover rect,.annotation.lit rect{stroke:currentColor;stroke-width:1}
-.wire{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.wire{fill:none;stroke-linecap:butt;stroke-linejoin:round;pointer-events:none}
 .wire.lit{stroke-width:5;opacity:1}
 #miniholder,#zooms,#choice{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));user-select:none}
 #board.overview #miniholder{display:none}

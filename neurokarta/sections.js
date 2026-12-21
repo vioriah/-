@@ -44,7 +44,7 @@ window.Sections=(()=>{
  exampleList.onchange=()=>example(exampleList.value);
  function taskOptions(id){
   const density={D2153:'x*y^2',D2250:'z^2',D2265:'x+y+z',D2266:'z',M2372:'z',M2395:'-3',M2391:'2','B2·4.1':'2*x','B2·4.2':'2*z','B3·4.1':'4*z','B1·3.1':'1/x','B1·3.2':'1-1/x',D2328:'2*(x-y)',D2366:'3',D2349:'0'}[id]||'1';
-  return {density,slicing:true}
+  return {density,slicing:true,...({D2182:{mode:'polar'},D2180:{mode:'yx'}}[id]||{})}
  }
  const settings=$('limits-box'),sweep=$('sweep'),editor=$('editor'),density=$('density'),live=$('live-limits'),panel=$('compare-methods');
  const outer=$('outer'),middle=$('middle');

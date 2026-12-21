@@ -11,7 +11,7 @@ const label=([x,y],t,c=navy,sz=19,anchor='middle')=>'<text x="'+x+'" y="'+y+'" f
 function arrow(a,b,c=navy,w=1.8,k=8){
  if(hypot(b[0]-a[0],b[1]-a[1])<1)return '';
  const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),back=d=>[b[0]-k*cos(angle+d),b[1]-k*sin(angle+d)];
- return line(a,b,c,w)+path('M'+pt(back(.44))+'L'+pt(b)+'L'+pt(back(-.44)),c,w)
+ return line(a,b,c,w)+path('M'+pt(back(PI/4))+'L'+pt(b)+'L'+pt(back(-PI/4)),c,w)
 }
 const sample=(fn,a=0,b=1,n=48)=>Array.from({length:n+1},(_,j)=>fn(a+(b-a)*j/n));
 const poly=(pts,c=teal,w=1.5,f='none',closed=true,extra='')=>path('M'+pts.map(pt).join('L')+(closed?'Z':''),c,w,f,extra);

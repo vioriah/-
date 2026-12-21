@@ -2,7 +2,11 @@
 window.BankCalc=(()=>{
 'use strict';
 const clean=s=>s.replace(/(?<![а-яё])[хХ](?![а-яё])/gi,'x').replace(/(?<![а-яё])[уУ](?![а-яё])/gi,'y').replace(/[−–—]/g,'-').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/²/g,'^2').replace(/³/g,'^3').replace(/[·×⋅]/g,'*').replace(/√\(/g,'sqrt(').replace(/(\d),(\d)(?!\s*[,;])/g,'$1.$2');
+function withoutNumber(s){
+ return s.replace(/^\s*(?:(?:(?:демидович[а-я]*|минорск[а-я]*|[dm])\s*№?\s*|№\s*|задача\s+)\d{1,4}(?:\.\d+)?[.)\s:]|\d{1,4}[.)]\s+)\s*(?=[А-Яа-яё∫∬∭xyz(])/i,'')
+}
 function read(text){
+ text=withoutNumber(text);
  const nested=window.Iterated?.read(text);if(nested)return nested;
  const raw=clean(text.trim()).replace(/\s*([<>])\s*=\s*/g,'$1=');
  const f=raw.match(/(?:f\s*\(\s*x\s*,\s*y(?:\s*,\s*z)?\s*\)|плотност[ьи]|ρ)\s*[:=]\s*([^;\n]+)/i);
@@ -17,6 +21,15 @@ function read(text){
   if(/[<>]/.test(item))clauses.push(item);
  }
  let region=clauses.join('; ');
+ // A circular segment in a photographed prompt. The side is specified by
+ // whether the segment contains the pole, not by which side looks smaller.
+ if(!region&&/площад/i.test(raw)&&/полюс/i.test(raw)){
+  const a=raw.match(/\br\s*cos\s*[φϕ]\s*=\s*(\d+(?:\.\d+)?)(?=[\s;,.)]|$)/i);
+  const r=raw.match(/\br\s*=\s*(\d+(?:\.\d+)?)(?=[\s;,.)]|$)/i);
+  const without=/не\s+содержащ[а-я]*\s+полюс/i.test(raw);
+  if(a&&r&&+a[1]>0&&+a[1]<+r[1]&&(without||/содержащ[а-я]*\s+полюс/i.test(raw))&&raw.split('=').length===3)
+   region='x^2+y^2<='+Number(r[1])**2+'; x'+(without?'>=':'<=')+a[1]
+ }
  let mode=/полярн/i.test(raw)?'polar':/цилиндрич/i.test(raw)?'cyl':/сферическ/i.test(raw)?'sph':/dx\s*dy/i.test(raw)?'yx':'';
  if(!region&&!/поток|пол[ея]|циркуляц|ротор|производн|градиент|поверхност/i.test(raw)){
   const match=raw.match(/(?:круг|шар)[а-яё]*\s+(?:с\s+)?радиус[а-яё]*\s*(?:[rR]\s*=\s*)?(\d+(?:\.\d+)?)/i);
@@ -80,9 +93,9 @@ function solveRegion({region,density,mode}){
  return {title,steps,answerTex:ans,expressions:[source],options:{density:integrand,slicing:true,mode},range:extent,tags:[solid?'triple':'double',mode],value:val.value}
 }
 function solve({text,region='',density='',mode='',explicit=false}){
- const raw=text.trim();
+ const raw=withoutNumber(text.trim());
  if(!explicit&&/поток|циркуляц|ротор|дивергенц|градиент|(?:div|grad|rot)\s|[Ff]\s*=\s*\(/i.test(raw)){
-  const field=window.FieldSolve?.solve(raw);
+  const field=window.OpenFlux?.solve(raw)||window.FieldSolve?.solve(raw);
   if(field)return field;
   throw Error('Уточните компоненты поля, поверхность и ориентацию нормали. Для циркуляции укажите контур и направление обхода.');
  }

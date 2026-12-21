@@ -1,13 +1,15 @@
-/* The header stays accessible above two panels, each the full remaining height. */
-.atlas:not(.studying) #atlas-main{
+/* The first screen includes the navigation. The next is a full viewport. */
+html:has(>body.atlas){overflow:hidden}
+.atlas:not(.studying,.bank-on) #atlas-main{overflow:visible}
+.atlas #workbench{flex:0 0 100vh;flex-basis:100dvh}
+
+.atlas:not(.studying,.bank-on){
  overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;
  scrollbar-width:thin;scrollbar-gutter:stable;scrollbar-color:#bbcfd3 #f7fafb;
 }
-.sheet-viewport,.atlas #workbench{flex:0 0 100%;min-width:0}
-.sheet-viewport{display:flex;flex-direction:column;min-height:0}
+.sheet-viewport{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;min-height:0}
 .studying .sheet-viewport{display:none}
-.atlas #workbench{min-height:360px;outline:none}
-.atlas #workbench[data-pane="editor"]{min-height:470px}
+.atlas #workbench{min-height:0;outline:none}
 .atlas #workbench #maximize{width:auto;color:var(--green);gap:7px;padding:0 11px;white-space:nowrap}
 .atlas #workbench #maximize .ico{width:18px;height:18px}
 #node-title .relation-art{width:145px;height:49px;flex:none}
@@ -15,10 +17,7 @@
 #workbench #choices,#workbench #problems,#workbench #problem-body,#workbench #tools{
  overscroll-behavior-y:auto;
 }
-#workbench #visual{max-height:max(260px,calc(100dvh - 210px))}
-#workbench #visual img{max-height:max(260px,calc(100dvh - 210px))}
 #workbench #preview{min-height:200px}
-#workbench .cut-canvas{min-height:145px}
 #workbench #cut-reading{min-height:0;overflow:auto;max-height:44%}
 .sheet-moving #scene,#workbench canvas{touch-action:pan-y}
 
@@ -31,13 +30,33 @@
 }
 @container bench (max-width:720px){
  #workbench #editor{overflow-y:auto}
- #workbench #editor #tools{min-height:195px}
- #workbench #editor #stage{flex:none;min-height:240px}
- #workbench #editor.slicing #stage{min-height:320px}
+ #workbench #editor #stage{flex:none}
  #workbench #problem-body{min-height:0}
  #workbench #visual img{max-height:clamp(245px,46dvh,430px)}
 }
-@media(max-width:720px){
- .atlas #workbench[data-pane="editor"]{min-height:625px}
-}
+
 @media(min-width:721px){.atlas #workbench{overflow:clip}}
+#workbench .task-bank-button{color:var(--green);background:#e9f6f3;border-radius:8px;padding:10px 13px}
+#bench-scan{color:var(--green)}
+#workbench #maximize{font-weight:500}
+.atlas #workbench #visual{max-height:max(240px,calc(100dvh - 122px))}
+.atlas #workbench #visual img{max-height:max(240px,calc(100dvh - 130px))}
+#workbench .cut-canvas{min-height:0}
+@container bench (max-width:720px){
+ #node-title{flex-basis:calc(100% - 110px)}
+ #node-title .info{gap:7px}
+ #node-title h2{font-size:.92rem}
+ #workbench #editor.slicing #stage{height:57%;min-height:min(335px,65dvh)}
+ #workbench #editor #stage{height:53%;min-height:min(255px,55dvh)}
+ #workbench #editor #tools{min-height:min(172px,33dvh)}
+ #workbench #cut-reading{max-height:40%}
+ #workbench #editor.slicing .cut-canvas{min-height:min(146px,28dvh)}
+ #workbench:has(#return-solution:not([hidden])) #node-title{flex-basis:auto}
+}
+@media(max-height:520px) and (min-width:721px){
+ .bench-head{padding-block:3px}
+ #node-title .draw{width:40px;height:37px}
+ #workbench #cut-reading{max-height:34%}
+ #workbench #editor.slicing #stage{min-height:250px}
+ #workbench #editor{overflow-y:auto}
+}

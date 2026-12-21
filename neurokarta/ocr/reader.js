@@ -182,6 +182,104 @@ function piGlyph(image,b){
    rows.slice(Math.floor(.3*m),Math.ceil(.75*m)).every(r=>r.fill<.65&&r.centre>.24&&r.centre<.76);
 }
 
+// A scan of a printed formula often gives a separate line of detached
+// exponents. Use the local baseline and actual position, never word order:
+// the third digit may be over the fourth variable, for example.
+function rejoinPowers(lines,image){
+ for(const [i,row] of lines.entries()){
+  const unit=Math.max(8,row.rowAttributes.rowHeight-row.rowAttributes.descenders);
+  const bases=[];
+  for(const word of row.words){
+   if(!/^[xyzху)\d+\-(*=.,'"‘’°?^]+$/i.test(word.text))continue;
+   for(const [index,symbol] of word.symbols.entries()){
+    if(!/^[xyzху)]$/i.test(symbol.text))continue;
+    const next=word.symbols[index+1];
+    if(next&&!/^['"‘’°?]$/.test(next.text))continue;
+    const b=symbol.bbox;
+    if(b.y1-b.y0<.48*unit)continue;
+    const base=row.baseline;
+    const y=base.y0+(base.y1-base.y0)*(b.x1-base.x0)/Math.max(1,base.x1-base.x0);
+    bases.push({symbol,next,y,x:b.x1});
+   }
+  }
+  if(!bases.length)continue;
+  for(const other of lines.slice(Math.max(0,i-3),i)){
+   if(other.skip)continue;
+   for(const word of other.words){
+    if(word.skip)continue;
+    const b=word.bbox;
+    const numeric=/^\d$/.test(word.text);
+    if(!numeric&&!(/^[й?'’°"]$/i.test(word.text)&&looksSquared(image,b)))continue;
+    if(b.y1-b.y0<.28*unit||b.y1-b.y0>.84*unit||b.x1-b.x0>.81*unit)continue;
+    const base=bases.find(e=>!e.used&&b.x0>=e.x-.1*unit&&b.x0<=e.x+.36*unit&&
+      b.y1<e.y-.31*unit&&b.y1>e.y-1.06*unit&&b.y0<e.symbol.bbox.y0-.1*unit);
+    if(!base)continue;
+    base.symbol.text+='^'+(numeric?word.text:'2');
+    if(base.next)base.next.text='';
+    base.used=word.skip=true;
+   }
+   if(other.words.some(w=>w.skip)&&other.words.every(w=>w.skip||w.text==='|'&&w.bbox.x1>=image.w-2))other.skip=true;
+  }
+ }
+}
+
+function symbols(word){return word.symbols.map(s=>s.text).join('')}
+function restoreBounds(lines,image){
+ for(const [index,line] of lines.entries()){
+  if(line.skip||!/[dаaЧ][хуxyztr]|интеграл|вычисли/i.test(line.text))continue;
+  const unit=Math.max(8,line.rowAttributes.rowHeight-line.rowAttributes.descenders);
+  // A single recognition box may contain both the integral and dx.
+  line.words=line.words.flatMap(word=>{
+   const [first,...rest]=word.symbols;
+   if(!/^[|I∫Jl\[]([aаd][xyzху])$/i.test(word.text)||!first||!rest.length||first.bbox.y1-first.bbox.y0<unit*1.25)return [word];
+   return [{...first,symbols:[first]},{...word,text:word.text.slice(1),symbols:rest,bbox:{...word.bbox,x0:rest[0].bbox.x0}}];
+  });
+  for(const word of line.words){
+   const uncertain=/^(?:I\)|\/)$/.test(word.text);
+   if(!uncertain&&!/^[|I∫fJl[\]]{1,3}$/.test(word.text))continue;
+   const {x0,x1,y0,y1}=word.bbox,H=y1-y0;
+   if(H<unit*1.25)continue;
+   const limits={};
+   for(const other of lines.slice(Math.max(0,index-3),index+4)){
+    if(line===other||other.skip)continue;
+    // Several nested integral signs can have all upper or lower limits
+    // returned in a single line. Match each word to its integral by centre.
+    for(const w of other.words){
+     if(w.skip||w.confidence<60&&other.words.length>1)continue;
+     const b=w.bbox;
+     const text=symbols(w).replace(/^[оОoO]$/,'0').replace(/^[пП]$/,'π').replace('−','-').toLowerCase().replace('а','a').replace('х','x').replace('у','y');
+     if(!/^-?(?:\d+|\d*[πаabхуxyz](?:\^\d+)?)$/.test(text)||b.y1-b.y0>H*.61)continue;
+     const x=.5*(b.x0+b.x1),y=.5*(b.y0+b.y1);
+     if(x<x0-H*.18||x>x1+H*.8)continue;
+     const position=Math.abs(y-y0)<H*.45?'top':Math.abs(y-y1)<H*.45?'bottom':'';
+     if(!position)continue;
+     // Avoid reading the numerator of a fraction as the whole limit.
+     if(position==='bottom'&&b.y1<image.h-1){
+      const rows=ink(image,{x0:b.x0-2,x1:b.x1+2,y0:b.y1+1,y1:b.y1+.16*H});
+      if(rows.some(r=>r.fill>.8))continue;
+     }
+     const distance=Math.abs(x-(x1+x0)/2);
+     if(!limits[position]||distance<limits[position].distance)limits[position]={text,w,distance};
+    }
+   }
+   let {top,bottom}=limits;
+   if(!top){
+    const over=line.words.find(w=>/^[‘’'пπ]$/.test(w.text)&&w.bbox.x0>=x1-H*.15&&w.bbox.x1<x1+H*.74&&Math.abs(w.bbox.y1-y0)<H*.23);
+    if(over&&piGlyph(image,over.bbox))top={text:'π',w:over};
+   }
+   if(top&&!bottom&&lowerZero(image,word.bbox))bottom={text:'0'};
+   if(uncertain&&(!top||!bottom))continue;
+   word.integral='∫';
+   if(top&&bottom){
+    const fmt=s=>/^-?(?:\d+|[πabxyz])$/.test(s)?s:'{'+s+'}';
+    word.integral+='_'+fmt(bottom.text)+'^'+fmt(top.text);
+    top.w.skip=true;
+    if(bottom.w)bottom.w.skip=true;
+   }
+  }
+ }
+}
+
 function render(data,image){
  const lines=joinRows(data.blocks.flatMap(block=>block.paragraphs.flatMap(p=>p.lines)));
  for(const line of lines){
@@ -211,38 +309,11 @@ function render(data,image){
    }
   }
  }
- // Reattach simple stacked bounds when the recognizer has split them off
- // into single-token lines above or below the main integral.
- for(const line of lines){
-  if(!/[dа][хуxyztr]|интеграл|вычисли/i.test(line.text))continue;
-  for(const word of line.words){
-   if(!/^[|I∫fJl[\]]{1,3}$/.test(word.text))continue;
-   const {x0,x1,y0,y1}=word.bbox,H=y1-y0;
-   if(H<(line.rowAttributes.rowHeight-line.rowAttributes.descenders)*1.25)continue;
-   const limits={};
-   for(const other of lines){
-    if(line===other||other.skip||other.words.length!==1)continue;
-    const text=other.text.trim(),b=other.bbox;
-    if(!/^[−-]?(?:[0-9]+|[πпab])$/.test(text)||b.y1-b.y0>H*.6)continue;
-    const x=.5*(b.x0+b.x1),y=.5*(b.y0+b.y1);
-    if(x<x0-H*.18||x>x1+H*.8)continue;
-    if(Math.abs(y-y0)<H*.36)limits.top=other;
-    if(Math.abs(y-y1)<H*.36)limits.bottom=other;
-   }
-   let {top,bottom}=limits;
-   if(!top){
-    const over=line.words.find(w=>/^[‘’'пπ]$/.test(w.text)&&w.bbox.x0>=x1-H*.15&&w.bbox.x1<x1+H*.74&&Math.abs(w.bbox.y1-y0)<H*.23);
-    if(over&&piGlyph(image,over.bbox))top=over;
-   }
-   if(top&&!bottom&&lowerZero(image,word.bbox))bottom={text:'0'};
-   word.integral='∫';
-   if(top&&bottom){
-    word.integral+='_'+bottom.text.trim().replace('п','π')+'^'+top.text.trim().replace(/[п‘’']/,'π');
-    top.skip=bottom.skip=true;
-   }
-  }
- }
- return lines.filter(l=>!l.skip).map(line=>line.words.filter(w=>!w.skip).map(w=>w.integral||w.symbols.map(s=>s.text).join('')).join(' ')).join('\n');
+ rejoinPowers(lines,image);
+ restoreBounds(lines,image);
+ const numbered=lines.findIndex(line=>/^\d{2,4}[.*%,]/.test(line.text.trim()));
+ return lines.filter((line,i)=>!line.skip&&!(i===0&&numbered===1&&line.bbox.y0===0&&line.confidence<45&&line.words.length>4))
+  .map(line=>line.words.filter(w=>!w.skip).map(w=>w.integral||symbols(w)).join(' ')).filter(Boolean).join('\n');
 }
 async function read(pixels){
  tick(.05,'Подготовка снимка');
@@ -266,9 +337,28 @@ async function read(pixels){
  if(api.SetImageFile(1,0))throw Error('Не удалось открыть фото. Попробуйте сохранить снимок как PNG.');
  tick(.49,'Распознавание текста и формул');
  api.Recognize(null);
- const data=JSON.parse(api.GetJSONText());api.End();
+ const data=JSON.parse(api.GetJSONText());
+ let text=render(data,image);
+ // Short textbook crops can split a numbered formula into several tiny
+ // lines. Try sparse layout once, retaining a complete alternative only
+ // when it restores the printed number or a missing f(x, y).
+ const number=s=>s.match(/^\s*(\d{3,4})[.,*%]\s/m)?.[1];
+ const hasFunction=s=>/f\(x,\s*[yу]\)/.test(s);
+ if(image.h<530&&text.split('\n').length>=2&&/[∫|]/.test(text)&&
+    (!number(text)||(!hasFunction(text)&&/[|∫].*[|∫]/.test(text)))){
+  api.SetVariable('tessedit_pageseg_mode','11');
+  if(!api.SetImageFile(1,0)){
+   api.Recognize(null);
+   const alternative=render(JSON.parse(api.GetJSONText()),image);
+   const old=number(text),alt=number(alternative);
+   if(alt&&(!old||old===alt&&!hasFunction(text)&&hasFunction(alternative))&&
+      /[dаa][xyzху]/.test(alternative)&&alternative.includes('∫')&&
+      alternative.split('∫_').length>=text.split('∫_').length)text=alternative;
+  }
+ }
+ api.End();
  tick(.98,'Проверка степеней и знаков');
- return render(data,image);
+ return text;
 }
 self.onmessage=async event=>{
  try{self.postMessage({text:await read(event.data)})}

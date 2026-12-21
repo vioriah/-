@@ -65,8 +65,8 @@ function annotation(e,i){
 }
 function setup(){
  $('glyphs').innerHTML=Object.entries(glyphs).map(([id,d])=>'<path id="'+id+'" d="'+d+'"/>').join('')+
- Object.values(colors).map(cl=>'<marker markerUnits="userSpaceOnUse" id="tip'+cl.slice(1)+'" refX="13.5" refY="14" markerWidth="17" markerHeight="28" viewBox="0 0 17 28" orient="auto"><path fill="none" stroke="'+cl+'" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" d="M2.5 3L13.5 14L2.5 25"/></marker>').join('');
- const wires=edges.map((e,i)=>'<path d="'+e.path+'" stroke-width="'+(e.weight+6)+'" stroke="#fbfcfd" class="wire"/>'+path(e,i,'class="wire" id="wire'+i+'" stroke="'+c(e)+'" stroke-width="'+e.weight+'" opacity=".87" marker-end="url(#tip'+c(e).slice(1)+')"')).join('');
+ Object.values(colors).map(cl=>'<marker markerUnits="strokeWidth" id="tip'+cl.slice(1)+'" refX="4" refY="4" markerWidth="5" markerHeight="8" viewBox="0 0 5 8" orient="auto"><path fill="none" stroke="'+cl+'" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" d="M.8 .8L4 4L.8 7.2"/></marker>').join('');
+ const wires=edges.map((e,i)=>'<path d="'+e.path+'" stroke-width="'+(Math.max(3.25,e.weight)+6)+'" stroke="#fbfcfd" class="wire"/>'+path(e,i,'class="wire" id="wire'+i+'" stroke="'+c(e)+'" stroke-width="'+Math.max(3.25,e.weight)+'" opacity=".94" marker-end="url(#tip'+c(e).slice(1)+')"')).join('');
  const badge='<g fill="#19384d"><text x="69" y="61" font-size="20" font-weight="700" fill="#225979">МАТЕМАТИЧЕСКИЙ АНАЛИЗ</text><text x="68" y="132" font-size="54" font-weight="700">Интегралы и теория поля</text><text x="1200" y="100" font-size="24">Подпись на стрелке объясняет, как связаны понятия. Символ ∂ обозначает границу.</text><text x="5940" y="103" text-anchor="end" font-size="26" font-weight="700">165 узлов · 191 связь</text><path d="M65 177H5950M65 4204H5950" stroke="#c7d7df" stroke-width="2"/><text x="70" y="4240" font-size="18">Для формул Грина, Стокса и Гаусса предполагаются кусочно-гладкие границы и гладкость поля на всей области вместе с границей. Для повторных производных достаточно непрерывности вторых производных.</text><text x="5940" y="4240" font-size="18" text-anchor="end">U, f — скалярные поля · F = (P, Q, R) — векторное поле · ρ — плотность · n — единичная нормаль</text></g>';
  world.innerHTML=badge+wires+edges.map((e,i)=>path(e,i,'class="edge-hit"')).join('')+edges.map(annotation).join('')+nodes.map(vertex).join('');
  mini.innerHTML=edges.map(e=>'<path d="'+e.path+'" stroke="'+c(e)+'" fill="none" stroke-width="10" opacity=".22"/>').join('')+nodes.map(n=>'<rect x="'+(n.x-n.w/2)+'" y="'+(n.y-n.h/2)+'" width="'+n.w+'" height="'+n.h+'" rx="18" fill="'+c(n)+'" opacity="'+(['law','summary'].includes(n.kind)?1:.35)+'"/>').join('')+'<rect id="window" fill="#10645f10" stroke="#10645f" rx="65" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
@@ -125,8 +125,9 @@ const scenes={
  theorems:'planeCirc rint circF bdS frot closedS green stokes gauss stex sphereflow',
  final:'green stokes gauss fieldIntegral'
 };
-function focus(mode,animate=true){
- clearSelect();press(mode);
+function focus(mode,animate=true,refit=false){
+ if(!refit)clearSelect();
+ press(mode);
  if(mode==='all'){to({x:W/2,y:H/2+33/fit(),k:fit()},animate);return}
  const narrow=width<750;
  let keys=scenes[mode];
@@ -160,7 +161,7 @@ function resize(){
  if(board.clientWidth<1||board.clientHeight<1)return;
  width=board.clientWidth;height=board.clientHeight;
  if(routeBox)fitRoute();
- else if(mode&&!active)focus(mode,false);
+ else if(mode&&!active)focus(mode,false,true);
  else if(active){
   const item=active[0]===':'?edges[+active.slice(1)]:byId.get(active);
   const edge=active[0]===':';
@@ -291,7 +292,7 @@ function choose(key,fly=false){
  const col=c(n), title=isEdge?[byId.get(n.a).t,n.txt.join(' '),byId.get(n.b).t].join(' · '):n.t;
  window.dispatchEvent(new CustomEvent('atlas-choice',{detail:key}));
  if(!isEdge){const v=world.querySelector('[data-key="'+key+'"]');v.classList.add('selected');v.setAttribute('aria-pressed','true')}
- const img=isEdge?'<svg class="relation-art" viewBox="0 0 270 83" role="img" aria-label="'+enc(byId.get(n.a).t+' — '+byId.get(n.b).t)+'"><g color="'+c(byId.get(n.a))+'" transform="translate(55 42) scale(.89)">'+art(n.a)+'</g><path d="M111 42H159m-8-7 8 7-8 7" stroke="'+col+'" stroke-width="2.2" fill="none"/><g color="'+c(byId.get(n.b))+'" transform="translate(215 42) scale(.89)">'+art(n.b)+'</g></svg>':artImage(n);
+ const img=isEdge?'<svg class="relation-art" viewBox="0 0 270 83" role="img" aria-label="'+enc(byId.get(n.a).t+' — '+byId.get(n.b).t)+'"><g color="'+c(byId.get(n.a))+'" transform="translate(55 42) scale(.89)">'+art(n.a)+'</g><path d="M111 42H159m-7-7 7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke="'+col+'" stroke-width="2.2" fill="none"/><g color="'+c(byId.get(n.b))+'" transform="translate(215 42) scale(.89)">'+art(n.b)+'</g></svg>':artImage(n);
  $('choice-contents').innerHTML=(isEdge?'':'<svg class="draw" role="img" aria-label="'+enc(n.t)+'" viewBox="-54 -46 108 92" color="'+col+'">'+art(n.id)+'</svg>')+'<div class="info"><h2><span class="chosen-dot" style="--dot:'+col+'"></span>'+enc(title)+'</h2>'+img+'</div>';
  window.dispatchEvent(new CustomEvent('show-node',{detail:{
   id:isEdge?n.b:key,from:isEdge?n.a:null,html:$('choice-contents').innerHTML
