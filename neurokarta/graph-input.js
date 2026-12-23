@@ -11,17 +11,20 @@ const ranges=['extent','t0','t1','v0','v1','opacity'];
 const mkrow=(value,index=0)=>({value,color:palette[index%palette.length],visible:true});
 const make=(expressions,extent=3.2,label='')=>({...camera,extent,dim:2,axes:true,grid:true,mesh:true,opacity:.9,params:{...LabMath.parameters},rows:expressions.map(mkrow),label,t0:0,t1:2*Math.PI,v0:0,v1:Math.PI,drawings:[]});
 const get3d=s=>s.rows.some(row=>{try{return row.visible&&LabMath.compile(row.value).usesZ}catch{return false}});
-const key='integrals.editor.v1',history=[];
-let current=make(['0<=y<=x; x^2+y^2<=4'],2.5,'Сектор круга'),initial=true,timer,fnId=0;
-current.dim=2;
+// Only the free editor owns the saved drawing. Illustrations have their own
+// scene, undo stack and view in this page, even when showing the same formula.
+const key='integrals.editor.v1';
+const studio={current:{...make(['z=(x^2-y^2)/3'],2.6,'Гиперболический параболоид'),dim:3,zoom:.87},initial:true,history:[]};
+const illustration={current:make(['0<=y<=x; x^2+y^2<=4'],2.5,'Сектор круга'),initial:true,history:[]};
+let space=illustration,{current,initial,history}=space,timer,fnId=0;
 const serialize=()=>JSON.stringify({...current,drawings:[]});
 try{
  const saved=JSON.parse(localStorage.getItem(key));
  if(saved&&Array.isArray(saved.rows)&&saved.rows.every(r=>typeof r.value==='string'&&/^#[0-9a-f]{6}$/i.test(r.color))&&saved.extent>=.1&&saved.extent<=1000&&saved.zoom>0&&saved.params){
-  current={...current,...saved,drawings:[]};initial=false
+  studio.current={...studio.current,...saved,drawings:[]};studio.initial=false
  }
 }catch{}
-function save(){if(!initial)try{localStorage.setItem(key,serialize())}catch{}}
+function save(){if(space===studio&&!initial)try{localStorage.setItem(key,serialize())}catch{}}
 const view=PlotView($('graph'),()=>current,save);
 function record(){
  const before=serialize();initial=false;
@@ -132,6 +135,9 @@ function insert({expressions,label}){
  record();current.rows=current.rows.filter(r=>r.value.trim());
  const start=current.rows.length;
  for(const val of expressions)current.rows.push(mkrow(val,current.rows.length));
+ // Section mode draws only inequalities. Show imported curves and surfaces
+ // immediately even if the previous free drawing was an integration region.
+ if(space===studio&&$('editor').classList.contains('slicing')&&expressions.some(v=>LabMath.compile(v).type!=='region'))current.slicing=false;
  current.extent=Math.max(current.extent,3.2);
  Object.assign(current,camera);current.label=label;
  render(true);$('expressions').children[start].scrollIntoView({block:'nearest'})
@@ -164,11 +170,30 @@ $('save-png').onclick=()=>{
  const link=document.createElement('a');link.download='График.png';link.href=$('graph').toDataURL('image/png');link.click()
 };
 let shown=false;
-const show=()=>{if(!shown){render();shown=true}else view.draw()};
+function workspace(free){
+ const next=free?studio:illustration;
+ if(space===next)return;
+ if($('editor').contains(document.activeElement))document.activeElement.blur();
+ clearTimeout(timer);cancelAnimationFrame(fnId);save();
+ Object.assign(space,{current,initial,history});
+ if(shown){
+  space.sections=Sections.suspend();
+  space.scroll=[$('tools').scrollTop,$('editor').scrollTop];
+  space.details=['ranges','examples','origin-bounds'].filter(id=>$(id).open)
+ }
+ space=next;({current,initial,history}=space);shown=false
+}
+function show(){
+ if(shown){view.draw();return}
+ for(const id of ['ranges','examples','origin-bounds'])$(id).open=(space.details||['origin-bounds']).includes(id);
+ render();shown=true;
+ Sections.resume(space.sections);
+ [$('tools').scrollTop,$('editor').scrollTop]=space.scroll||[0,0]
+}
 new ResizeObserver(()=>{
  for(const el of $('expressions').querySelectorAll('textarea')){
   if(el.clientWidth){el.style.height='auto';el.style.height=Math.max(34,el.scrollHeight+2)+'px'}
  }
 }).observe($('tools'));
-return {show,load,insert,make,get3d,palette,build,get:()=>current,save:()=>{initial=false;save()},record}
+return {workspace,show,load,insert,make,get3d,palette,build,get:()=>current,save:()=>{initial=false;save()},record}
 })();

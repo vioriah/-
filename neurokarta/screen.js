@@ -8,7 +8,7 @@ sheet.className='sheet-viewport';
 atlas.insertBefore(sheet,$('shortcuts'));
 sheet.append($('shortcuts'),$('board'));
 bench.tabIndex=-1;
-bench.setAttribute('aria-labelledby','node-title');
+bench.setAttribute('aria-labelledby',main.matches('.studio')?'lab-mode':'node-title');
 
 const back=$('maximize');
 back.querySelector('use').setAttribute('href','#map');
@@ -17,17 +17,12 @@ const caption=document.createElement('span');
 caption.textContent='К карте';back.append(caption);
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const visible=()=>!bench.hidden&&!document.body.classList.contains('studying')&&main.clientHeight>0;
+const visible=()=>!bench.hidden&&!main.matches('.studying,.studio,.bank-on')&&main.clientHeight>0;
 let frame;
 function update(){
  const below=visible()&&main.scrollTop>=main.clientHeight/2;
- const lab=below&&bench.dataset.pane==='editor';
  main.classList.toggle('at-bench',below);
  main.classList.toggle('sheet-moving',visible()&&main.scrollTop>0);
- if($('lab-mode').getAttribute('aria-pressed')!==String(lab)){
-  $('lab-mode').setAttribute('aria-pressed',lab);
-  if(!document.body.classList.contains('studying'))$('sheet-mode').setAttribute('aria-pressed',!lab)
- }
 }
 function move(top){
  main.scrollTo({top,behavior:reduced.matches?'instant':'smooth'});
@@ -60,7 +55,7 @@ window.addEventListener('clear-node',()=>{
 // A wheel over a drawing should move the page just like a wheel over the
 // statement. Keep the plot's own Ctrl+wheel and trackpad pinch listeners.
 main.addEventListener('wheel',event=>{
- if(bench.hidden||event.ctrlKey||event.metaKey||event.shiftKey||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
+ if(!visible()||event.ctrlKey||event.metaKey||event.shiftKey||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
  if(event.target.closest('#scene,#workbench canvas'))event.stopPropagation()
 },{capture:true,passive:true});
 

@@ -16,14 +16,14 @@
 <script src="atlas-data.js?v=f1857625" defer></script>
 <script src="diagrams.js?v=9" defer></script>
 <script src="synthesis.js?v=f1857625" defer></script>
-<script src="atlas.js?v=9" defer></script>
+<script src="atlas.js?v=10" defer></script>
 <script src="katex/katex.min.js" defer></script>
 <script src="tables.js" defer></script>
 <script src="imports.js" defer></script>
 <script src="handbook.js" defer></script>
 <script src="geometry.js?v=9" defer></script>
 <script src="concepts.js" defer></script>
-<script src="course.js" defer></script>
+<script src="course.js?v=10" defer></script>
 <link rel="stylesheet" href="workbench.css">
 <script src="problems.js?v=9" defer></script>
 <script src="math-engine.js" defer></script>
@@ -31,16 +31,16 @@
 <link rel="stylesheet" href="sections.css">
 <script src="plane-sections.js" defer></script>
 <script src="solid-sections.js" defer></script>
-<script src="quadrature.js" defer></script>
+<script src="quadrature.js?v=10" defer></script>
 <script src="companion.js" defer></script>
-<script src="slice-plane-view.js" defer></script>
+<script src="slice-plane-view.js?v=10" defer></script>
 <script src="slice3d.js" defer></script>
-<script src="graph-input.js" defer></script>
-<script src="sections.js?v=9" defer></script>
-<script src="workbench.js?v=9" defer></script>
-<link rel="stylesheet" href="screen.css?v=9">
+<script src="graph-input.js?v=10" defer></script>
+<script src="sections.js?v=10" defer></script>
+<script src="workbench.js?v=10" defer></script>
+<link rel="stylesheet" href="screen.css?v=10">
 <link rel="stylesheet" href="bank.css?v=9">
-<script src="screen.js?v=9" defer></script>
+<script src="screen.js?v=10" defer></script>
 <script src="book-d.js" defer></script>
 <script src="book-m.js" defer></script>
 <script src="exercise-locations.js" defer></script>
@@ -50,7 +50,7 @@
 <script src="photo-ocr.js?v=9" defer></script>
 <script src="iterated.js" defer></script>
 <script src="bank-calc.js?v=9" defer></script>
-<script src="bank.js?v=9" defer></script>
+<script src="bank.js?v=10" defer></script>
 </head>
 <body class="atlas studying">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -79,7 +79,7 @@
 <nav class="modes" aria-label="Режим просмотра">
  <button id="study-mode" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/><path d="M8 17h8a2.5 2.5 0 0 0 0-5H8a2.5 2.5 0 0 1 0-5h8"/></svg>Суть курса</button>
  <button id="sheet-mode" aria-pressed="false"><svg class="ico"><use href="#map"/></svg>Карта А0</button>
- <button id="lab-mode" aria-label="Редактор 3D" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5m-10 5v10"/></svg><span>Редактор</span> 3D</button>
+ <button id="lab-mode" aria-label="3D" title="Самостоятельный редактор 3D" aria-controls="editor" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5m-10 5v10"/></svg>3D</button>
  <button id="bank-mode" aria-pressed="false" aria-label="Банк задач"><svg class="ico"><use href="#stack"/></svg><span>Банк<span> задач</span></span></button>
 </nav>
 <div id="finder">
@@ -269,7 +269,7 @@
  </div>
 </div>
    <canvas id="graph" aria-label="График функций и областей" tabindex="0"></canvas>
-   <div id="graph-modes"><button data-dim="2">2D</button><button data-dim="3">3D</button><button data-toggle="pan">Сдвиг</button><button data-toggle="axes">Оси</button><button data-toggle="grid">Сетка</button><button data-toggle="mesh">Каркас</button><button id="save-png" title="Сохранить рисунок в PNG">PNG</button></div>
+   <div id="graph-modes"><button data-dim="2" aria-label="График 2D">2D</button><button data-dim="3" aria-label="График 3D">3D</button><button data-toggle="pan">Сдвиг</button><button data-toggle="axes">Оси</button><button data-toggle="grid">Сетка</button><button data-toggle="mesh">Каркас</button><button id="save-png" title="Сохранить рисунок в PNG">PNG</button></div>
    <div id="graph-zoom"><button aria-label="Приблизить график" id="closer"><svg class="ico"><use href="#plus"/></svg></button><button aria-label="Отдалить график" id="farther"><svg class="ico"><use href="#minus"/></svg></button><button aria-label="Исходный вид графика" title="Исходный вид" id="origin"><svg class="ico"><use href="#home"/></svg></button></div>
    <small id="plot-note"></small>
   </div>

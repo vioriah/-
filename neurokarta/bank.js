@@ -27,6 +27,7 @@ function remember(data,solved){
 }
 function enter(){
  if(!body.classList.contains('bank-on')){
+  Lab.leaveStudio();
   rememberMode=document.querySelector('.modes [aria-pressed="true"]')?.id;
   CourseAtlas.clear();Sections.pause();
   $('hide-search').click();
@@ -456,7 +457,11 @@ $('bk-to-plot').onclick=()=>{
 const ret=document.createElement('button');ret.id='return-solution';ret.textContent='К разбору';ret.hidden=true;
 $('node-title').after(ret);
 ret.onclick=()=>{ret.hidden=true;enter();land();viewer.draw()};
-document.addEventListener('click',e=>{if(!e.target.closest('#bk-to-plot,#return-solution')&&e.target.closest('.modes,#close-bench,#brand,#choices,#bank'))ret.hidden=true},true);
+document.addEventListener('click',e=>{
+ if(e.target.closest('#bk-to-plot,#return-solution,#lab-mode')||body.matches('.studio')&&e.target.closest('#sheet-mode'))return;
+ if(e.target.closest('.modes,#close-bench,#brand,#choices,#bank'))ret.hidden=true
+},true);
+window.addEventListener('clear-node',()=>{ret.hidden=true});
 function invalidate(){
  resetAsync();panelTask=null;current=null;
  clearOutput();intro();

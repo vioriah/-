@@ -376,7 +376,7 @@ function accept(j){
  const row=matches[j];if(!row)return;const expr=q.value.trim();hideFind();
  if(row[0].startsWith('bank:')){Bank.open(row[0].slice(5),expr);return}
  window.Bank?.leave();
- if(row[0]==='expression'){window.Lab.openEditor();GraphEditor.load([expr],3.2,'');return}
+ if(row[0]==='expression'){window.Lab.openStudio();GraphEditor.load([expr],3.2,'');return}
  if(row[0].startsWith('task:')){window.Lab.openProblem(row[0].slice(5));return}
  window.courseSheet?.();choose(row[0],true);S.focus({preventScroll:true})
 }
@@ -409,7 +409,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.target.matches('input,textarea'))return;
  if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.code==='KeyK')){e.preventDefault();startFind();return}
- if(e.ctrlKey||e.metaKey||e.altKey||document.body.matches('.studying,.bank-on'))return;
+ if(e.ctrlKey||e.metaKey||e.altKey||document.body.matches('.studying,.bank-on,.studio'))return;
  if(e.key==='0')focus('all');
  if(e.key==='+'||e.key==='=')zoom(1.25);if(e.key==='-')zoom(.8);
  if(e.key.startsWith('Arrow')&&menu.hidden){

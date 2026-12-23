@@ -27,8 +27,37 @@ function switchPane(name,loadTask=false){
  else if(chosen){window.Sections?.pause();problem()}
  window.SheetScreen?.show()
 }
+// The top-level 3D tab borrows the editor controls, never the task itself.
+// Keep the task DOM mounted so its selection, open hints and scroll survive.
+let parked=null;
+function openStudio(){
+ window.Bank?.leave();
+ if(parked)return;
+ parked={hidden:bench.hidden};
+ GraphEditor.workspace(true);
+ body.classList.remove('studying','at-bench','sheet-moving');
+ body.classList.add('studio');
+ body.scrollTo({top:0,behavior:'instant'});
+ bench.hidden=false;bench.dataset.pane='editor';
+ bench.setAttribute('aria-labelledby','lab-mode');
+ $('task-guide').hidden=true;$('editor').hidden=false;
+ for(const button of document.querySelectorAll('.modes button'))button.setAttribute('aria-pressed',button.id==='lab-mode');
+ if(location.hash!=='#editor')history.replaceState(null,'','#editor');
+ GraphEditor.show()
+}
+function leaveStudio(){
+ if(!parked)return;
+ GraphEditor.workspace(false);
+ body.classList.remove('studio');
+ $('lab-mode').setAttribute('aria-pressed',false);
+ $('sheet-mode').setAttribute('aria-pressed',true);
+ bench.hidden=parked.hidden;bench.dataset.pane=pane;parked=null;
+ bench.setAttribute('aria-labelledby','node-title');
+ $('task-guide').hidden=pane==='editor';$('editor').hidden=pane!=='editor';
+ if(!bench.hidden&&pane==='editor')GraphEditor.show()
+}
 function openEditor(){
- if(body.classList.contains('studying'))window.courseSheet();
+ if(body.matches('.studying,.studio'))window.courseSheet();
  if(bench.hidden){
   if(!topic)CourseAtlas.clear();
   bench.hidden=false;$('node-title').innerHTML='<h2>Редактор функций</h2>';
@@ -38,7 +67,10 @@ function openEditor(){
 }
 function insert(key){
  let obj;try{obj=TablePlots(key);if(!obj.expressions)return}catch{return}
- openEditor();GraphEditor.insert(obj)
+ // A table opened in the task editor should add to that task only.
+ if(!parked&&!bench.hidden&&pane==='editor'&&body.scrollTop>0)openEditor();
+ else openStudio();
+ GraphEditor.insert(obj)
 }
 function openProblem(id){
  const t=Problems.find(t=>t.id===id);if(!t)return;
@@ -50,7 +82,7 @@ function openProblem(id){
   listBox.scrollTop+=a.top-b.top-6;listBox.scrollLeft+=a.left-b.left-6
  }
 }
-window.Lab={insert,openProblem,openEditor};
+window.Lab={insert,openProblem,openEditor,openStudio,leaveStudio};
 window.addEventListener('show-node',e=>{
  currentTask=null;topic=e.detail.id;from=e.detail.from||'';
  $('node-title').innerHTML=e.detail.html;bench.hidden=false;$('bench-nav').hidden=false;
@@ -59,14 +91,17 @@ window.addEventListener('show-node',e=>{
  chosen=topicItems()[0];list();switchPane('tasks')
 });
 window.addEventListener('clear-node',close);
-$('lab-mode').onclick=openEditor;
-for(const name of ['study-mode','brand','sheet-mode'])$(name).addEventListener('click',()=>{if(!bench.hidden)dismiss()},true);
+$('lab-mode').onclick=openStudio;
+for(const name of ['study-mode','brand','sheet-mode'])$(name).addEventListener('click',()=>{
+ if(!parked&&!bench.hidden)dismiss()
+},true);
 $('close-bench').onclick=dismiss;
 $('bench-nav').onclick=e=>{if(e.target.dataset.pane)switchPane(e.target.dataset.pane,true)};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.defaultPrevented||e.key!=='Escape'||bench.hidden||body.classList.contains('hb-open')||!$('results').hidden||!$('extras-list').hidden)return;
  if(e.target.matches('input,textarea,select')){if(e.target.type!=='search')e.target.blur();return}
- e.preventDefault();if(document.body.scrollTop>0)window.SheetScreen.top();else dismiss()
+ e.preventDefault();if(parked){$('sheet-mode').click();$('sheet-mode').focus();return}
+ if(document.body.scrollTop>0)window.SheetScreen.top();else dismiss()
 },true);
 const dropType='application/x-atlas-row';
 bench.ondragover=e=>{if(e.dataTransfer.types.includes(dropType)){e.preventDefault();e.dataTransfer.dropEffect='copy';bench.classList.add('drop')}};
@@ -159,7 +194,7 @@ function openFromHash(){
 const anchor=location.hash.slice(1);
 if(/^plot=\d+:\d+:\d+$/.test(anchor))insert(anchor.slice(5));
 if(anchor==='editor'||anchor==='sections'||anchor.startsWith('example=')){
- openEditor();
+ openStudio();
  if(anchor==='sections')Sections.example('sector');
  if(anchor.startsWith('example='))Sections.example(anchor.slice(8));
 }

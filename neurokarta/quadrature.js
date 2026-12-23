@@ -107,7 +107,7 @@ function emit(node,mode,precedence=0){
   case 'neg':rank=3;s='-'+sub(node.a,3);break;
   case '+':case '-':rank=1;s=sub(node.a,1)+node.kind+sub(node.b,node.kind==='-'?2:1);break;
   case '*':rank=2;s=sub(node.a,2)+'\\,'+sub(node.b,node.b.kind==='neg'?4:2);break;
-  case '/':s='\\frac{'+sub(node.a)+'}{'+sub(node.b)+'}';break;
+  case '/':rank=4;s='\\frac{'+sub(node.a)+'}{'+sub(node.b)+'}';break;
   case '^':rank=4;s=sub(node.a,5)+'^{'+sub(node.b)+'}';break;
   case 'call':{
    const a=node.args.map(q=>sub(q)).join(',\\,');

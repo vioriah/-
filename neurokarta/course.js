@@ -110,6 +110,7 @@ function draw(scrollUp=true){
  fit();document.fonts.ready.then(fit);
 }
 function setMode(studying){
+ window.Lab?.leaveStudio();
  document.body.classList.toggle('studying',studying);
  $('study-mode').setAttribute('aria-pressed',studying);
  $('sheet-mode').setAttribute('aria-pressed',!studying);
@@ -147,7 +148,12 @@ root.onclick=e=>{
  if(b.dataset.limit||b.dataset.angle){const r=$('adjust');r.value=b.dataset.angle||r[b.dataset.limit];r.oninput()}
 };
 $('brand').onclick=()=>study(0);
-$('sheet-mode').onclick=()=>sheet(page===4?'final':undefined);
+$('sheet-mode').onclick=()=>{
+ if(document.body.classList.contains('studio')){
+  setMode(false);hash('atlas');return
+ }
+ sheet(page===4?'final':undefined)
+};
 $('study-mode').onclick=()=>study();
 window.addEventListener('atlas-choice',e=>{
  const id=e.detail;
@@ -159,6 +165,7 @@ window.addEventListener('atlas-choice',e=>{
 $('shortcuts').querySelector('[data-view="final"]').addEventListener('click',()=>page=4);
 function initialize(){
  const hashValue=location.hash.slice(1);
+ if(/^(editor$|sections$|example=|plot=)/.test(hashValue))return;
  if(hashValue==='atlas'){sheet();return}
  const i=chaptersById.indexOf(hashValue);page=i<0?0:i;
  setMode(true);draw()

@@ -197,5 +197,8 @@ window.PlaneDrawing=(canvas,onPick)=>{
  const scaleBy=f=>{zoom=clamp(zoom*f,.35,16);draw()};
  canvas.addEventListener('wheel',e=>{e.preventDefault();scaleBy(Math.exp(clamp(-e.deltaY,-180,180)*.0017))},{passive:false});
  new ResizeObserver(draw).observe(canvas);
- return {update,paint,scaleBy,grid:flag=>{grid=flag;draw()},home:()=>{zoom=1;panX=panY=0;draw()}}
+ return {update,paint,scaleBy,
+  camera:()=>({zoom,panX,panY}),
+  restore:view=>{({zoom,panX,panY}=view);draw()},
+  grid:flag=>{grid=flag;draw()},home:()=>{zoom=1;panX=panY=0;draw()}}
 };

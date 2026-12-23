@@ -1,14 +1,17 @@
 /* The first screen includes the navigation. The next is a full viewport. */
 html:has(>body.atlas){overflow:hidden}
-.atlas:not(.studying,.bank-on) #atlas-main{overflow:visible}
+.atlas:not(.studying,.bank-on,.studio) #atlas-main{overflow:visible}
 .atlas #workbench{flex:0 0 100vh;flex-basis:100dvh}
 
-.atlas:not(.studying,.bank-on){
+.atlas:not(.studying,.bank-on,.studio){
  overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;
  scrollbar-width:thin;scrollbar-gutter:stable;scrollbar-color:#bbcfd3 #f7fafb;
 }
 .sheet-viewport{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;min-height:0}
-.studying .sheet-viewport{display:none}
+.studying .sheet-viewport,.studio .sheet-viewport,.studio .bench-head{display:none}
+.atlas.studio #workbench{flex:1 1 0;border:0;box-shadow:none}
+.studio #workbench canvas{touch-action:none}
+.atlas.studio .bar{display:flex}
 .atlas #workbench{min-height:0;outline:none}
 .atlas #workbench #maximize{width:auto;color:var(--green);gap:7px;padding:0 11px;white-space:nowrap}
 .atlas #workbench #maximize .ico{width:18px;height:18px}

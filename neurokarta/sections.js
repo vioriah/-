@@ -575,5 +575,33 @@ window.Sections=(()=>{
  }
  $('compare').onclick=showCompare;$('compare-close').onclick=()=>panel.close();
  panel.onclick=e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close()}};
- return {sync,pause,example,taskOptions}
+ // Keep the cut and camera with the drawing. Cancel asynchronous work before
+ // another workspace takes ownership of the result panel.
+ function suspend(){
+  pause();stopWork();
+  const state={grid:$('cut-grid').getAttribute('aria-pressed')==='true'};
+  if(active){
+   state.outer=active.t;state.middle=middle.value;
+   if(active.is3){
+    const {yaw,pitch,panX,panY,zoom}=solidView;
+    state.volume={yaw,pitch,panX,panY,zoom}
+   }else state.plane=planeView.camera()
+  }
+  active=null;pending=false;
+  return state
+ }
+ function resume(state={}){
+  const grid=state.grid??true;
+  $('cut-grid').setAttribute('aria-pressed',grid);
+  planeView.grid(grid);
+  if(!active)return;
+  if(active.is3){
+   Object.assign(solidView,{grid},state.volume);
+   volume.draw()
+  }else if(state.plane)planeView.restore(state.plane);
+  if(Number.isFinite(state.outer)){
+   middle.value=state.middle;setOuter(state.outer)
+  }
+ }
+ return {sync,pause,example,taskOptions,suspend,resume}
 })();
