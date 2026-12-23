@@ -1,8 +1,8 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),bench=$('workbench'),body=document.body;
-const title=t=>({D:'Демидович № ',M:'Минорский № ',B:'С доски · '})[t.source]+t.number;
-const sorted=Problems.slice().sort((a,b)=>'DMB'.indexOf(a.source)-'DMB'.indexOf(b.source)||a.number.localeCompare(b.number,'ru',{numeric:true}));
+const title=Coursework.label;
+const sorted=Problems.slice().sort((a,b)=>'DMB'.indexOf(a.source)-'DMB'.indexOf(b.source)||title(a).localeCompare(title(b),'ru',{numeric:true}));
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 let currentTask,chosen,topic='',from='',pane='tasks',preview=GraphEditor.make([]);
 const viewer=PlotView($('preview'),()=>preview,()=>{});

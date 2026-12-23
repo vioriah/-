@@ -2,7 +2,7 @@
 window.ProblemIndex=(()=>{
 'use strict';
 const books={D:window.TextbookD,M:window.TextbookM};
-const names={D:'Демидович',M:'Минорский',B:'С доски'};
+const names={D:'Демидович',M:'Минорский',B:'Контрольная'};
 const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[−–—]/g,'-').replace(/²/g,'^2').replace(/³/g,'^3').replace(/\s+/g,' ').trim();
 const key=s=>norm(s).replace(/\s+/g,'').replace(/[·*]/g,'').replace(/≤/g,'<=').replace(/≥/g,'>=');
 const themes=[
@@ -45,7 +45,7 @@ function reference(code,n){
  if(!sectionName)return null;
  return {id:code+n,source:code,number:String(n),title:books[code].keywords?.[n]||sectionName,ref:true,page:page(code,n),tags:tags(sectionName+' '+(books[code].keywords?.[n]||''))}
 }
-function label(t){return names[t.source]+(t.source==='B'?' · ':' № ')+t.number}
+function label(t){return t.source==='B'&&window.Coursework?Coursework.label(t):names[t.source]+' № '+t.number}
 // A leading coefficient, decimal or bound is not an exercise number.
 function citation(value){
  const s=norm(value).replace(/[№#]/g,'№').replace(/\bn[oо°]\.?\s*(?=\d)/g,'№ ').replace(/№\s*(\d)\s+(\d)\s+(\d)\s+(\d)(?!\d)/g,'№ $1$2$3$4');

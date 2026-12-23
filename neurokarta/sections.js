@@ -44,7 +44,7 @@ window.Sections=(()=>{
  exampleList.onchange=()=>example(exampleList.value);
  function taskOptions(id){
   const density={D2153:'x*y^2',D2250:'z^2',D2265:'x+y+z',D2266:'z',M2372:'z',M2395:'-3',M2391:'2','B2·4.1':'2*x','B2·4.2':'2*z','B3·4.1':'4*z','B1·3.1':'1/x','B1·3.2':'1-1/x',D2328:'2*(x-y)',D2366:'3',D2349:'0'}[id]||'1';
-  return {density,slicing:true,...({D2182:{mode:'polar'},D2180:{mode:'yx'}}[id]||{})}
+  return {density,slicing:true,...({'B2·3.1':{mode:'cyl'},'B2·3.2':{mode:'cyl'},D2182:{mode:'polar'},D2180:{mode:'yx'}}[id]||{})}
  }
  const settings=$('limits-box'),sweep=$('sweep'),editor=$('editor'),density=$('density'),live=$('live-limits'),panel=$('compare-methods');
  const outer=$('outer'),middle=$('middle');
@@ -255,7 +255,7 @@ window.Sections=(()=>{
    .sort((a,b)=>ids.filter(k=>b.tags.includes(k)).length-ids.filter(k=>a.tags.includes(k)).length).slice(0,3);
   const routes={xy:['D','proj','ysec','iter','double'],yx:['D','proj','xsec','iter','double'],polar:['D','circle','polar','polarea','circlebounds'],sph:['ball','sph','sphvol','sphbounds','ballv'],cyl:['revolve','cyl','cylvol','cylbounds','slicev']};
   const route=routes[mode==='radial'?'polar':mode]||['V','height','dV','triple','volume'];
-  $('connections').innerHTML='<button class="region-button" id="on-map">Показать путь на карте</button>'+topicLinks([...ids,...extra])+(tasks.length?'<div class="topic-links"><span>Задачи по теме</span>'+tasks.map(t=>'<button data-problem="'+t.id+'">'+escape(({D:'Демидович № ',M:'Минорский № ',B:'С доски · '})[t.source]+t.number)+'</button>').join('')+'</div>':'')
+  $('connections').innerHTML='<button class="region-button" id="on-map">Показать путь на карте</button>'+topicLinks([...ids,...extra])+(tasks.length?'<div class="topic-links"><span>Задачи по теме</span>'+tasks.map(t=>'<button data-problem="'+t.id+'">'+escape(Coursework.label(t))+'</button>').join('')+'</div>':'')
   $('on-map').onclick=()=>{window.courseSheet();CourseAtlas.route(route)}
  }
  const finiteIntervals=xs=>xs.filter(([a,b])=>Number.isFinite(a+b)&&a<=b+1e-9);

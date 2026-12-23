@@ -353,8 +353,8 @@ function refresh(){
  const list=nodes.map(n=>[n.id,n.t,c(n),norm(n.t+' '+(alias[n.id]||''))]);
  if(term.length>2)edges.forEach((e,i)=>list.push([':'+i,e.txt.join(' '),c(e),norm(e.txt.join(' '))]));
  if(term.length>1&&window.Problems)for(const t of Problems){
-  const label=({M:'Минорский № ',D:'Демидович № ',B:'С доски · '})[t.source]+t.number+' · '+t.title;
-  list.push(['task:'+t.id,label,'#148678',norm(label+' '+t.number.replace('·',' '))])
+  const label=Coursework.label(t)+' · '+t.title;
+  list.push(['task:'+t.id,label,'#148678',norm(label+' '+t.number.replace('·',' ')+' '+Coursework.searchText(t))])
  }
  matches=(term?list.filter(e=>term.split(/\s+/).every(w=>e[3].includes(w))).sort((a,b)=>(a[3].includes(term)?a[3].indexOf(term):1000)-(b[3].includes(term)?b[3].indexOf(term):1000)):['fieldIntegral','grad','rot','div','circF','phi','green','stokes','gauss'].map(k=>list.find(n=>n[0]===k))).slice(0,60);
  const input=q.value.trim();
