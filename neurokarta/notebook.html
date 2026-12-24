@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f3e9">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Личная карта понятий, задач, методов и учебных материалов.">
+  <link rel="preload" href="fonts/mono/cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/mono/latin.woff2" as="font" type="font/woff2" crossorigin>
   <title>Личные материалы · Нейрокарта</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="atlas-logo.svg?v=12" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="methods.css">
   <link rel="stylesheet" href="study-graph.css">
@@ -43,6 +45,7 @@
   <script src="tables.js" defer></script>
 <script src="imports.js" defer></script>
 <script src="handbook.js" defer></script>
+  <link rel="stylesheet" href="mono.css?v=12">
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -62,7 +65,7 @@
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   </defs></svg>
   <header class="topbar">
-    <a class="brand" href="./" title="На главную карту"><span class="brand-mark"><svg><use href="#neuron"></use></svg></span><span>Нейрокарта</span></a>
+    <a class="brand" href="./" title="На главную карту"><img src="atlas-logo.svg?v=12" alt="" width="34" height="34"><span>Нейрокарта</span></a>
     <div class="top-meta"><div class="top-actions"><button class="quiet" id="library-btn" aria-label="Моя карта" title="Моя карта"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></svg><span>Моя карта</span></button><button id="search-btn" class="quiet" type="button" aria-label="Поиск по карте" aria-keyshortcuts="Control+k Meta+k"><svg><use href="#search-icon"></use></svg><span>Поиск</span></button><button id="sources-btn" class="quiet" type="button" aria-label="Учебные материалы"><svg><use href="#book"></use></svg><span>Материалы</span></button><button id="help-btn" class="quiet" type="button" aria-label="Справка"><svg><use href="#help"></use></svg><span>Справка</span></button></div></div>
   </header>
 

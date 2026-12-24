@@ -176,14 +176,14 @@ window.Slice3D=(()=>{
    // Screen-space callouts stay readable while the camera rotates.
    const occupied=[[width-58,0,width,53],[width-60,height-139,width,height]];
    const overlaps=([x,y,X,Y],[a,b,A,B])=>x<A+3&&X>a-3&&y<B+3&&Y>b-3;
-   g.font='500 '+pixel+'px Inter,Arial,sans-serif';g.textBaseline='middle';g.textAlign='center';
+   g.font='500 '+pixel+'px "Atlas Mono","DejaVu Sans Mono",monospace';g.textBaseline='middle';g.textAlign='center';
    const h=pixel+11;
    function tag(x,y,w,text,color){
     g.beginPath();g.roundRect(x,y,w,h,6);g.fillStyle='rgba(255,255,255,.95)';g.fill();
     stroke(color,1,.24);g.fillStyle=color;g.fillText(text,x+w/2,y+h/2+.5);
     occupied.push([x,y,x+w,y+h])
    }
-   const fixed=label(names[0],t)+(good(s)?'   ·   '+label(names[1],s):'');
+   const fixed=label(names[0],t)+(good(s)?' · '+label(names[1],s):'');
    const tagWidth=g.measureText(fixed).width+17;
    if(tagWidth+67<width)tag(10,10,tagWidth,fixed,blue);
    const marks=ends.map(({p:[x,y]})=>[x-4,y-4,x+4,y+4]);

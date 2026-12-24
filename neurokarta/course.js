@@ -3,7 +3,10 @@
 const {chapters,domains,diff,borders,laws}=Concepts, sets=[domains,diff,borders,laws];
 const $=id=>document.getElementById(id),raw=String.raw,root=$('chapter'),scroller=$('lesson-scroll');
 const math=(v,display=false)=>katex.renderToString(v,{displayMode:display,strict:'ignore',throwOnError:true});
-const txt=t=>t.replace(/\$([^$]+)\$/g,(_,x)=>math(x));
+const txt=t=>t.replace(/\$([^$]+)\$([.,;:!?])?/g,(_,x,punctuation)=>{
+ const inline=math(x);
+ return punctuation?'<span class="inline-ending">'+inline+punctuation+'</span>':inline
+});
 const block=s=>'<div class="cm">'+math(s,true)+'</div>';
 const icon=s=>'<svg class="ico" aria-hidden="true"><use href="#'+s+'"/></svg>';
 const chaptersById=['areas','differential','boundary','theorems','integral'];
@@ -13,7 +16,7 @@ const diagram=(html,controls='')=>'<div class="demonstration"><div id="drawing">
 const range=(title,val,min,max,step,unit,left,right)=>'<div class="adjust"><div class="readout"><label for="adjust">'+title+'</label><output id="measure" for="adjust">'+unit+'</output></div><input type="range" id="adjust" min="'+min+'" max="'+max+'" value="'+val+'" step="'+step+'"><div class="limits"><button data-limit="min">'+left+'</button><button data-limit="max">'+right+'</button></div></div>';
 const decimal=v=>Number(v.toFixed(2)).toString().replace('.',',').replace('-','−');
 const info=(tag,body)=>'<div class="row"><div class="tag">'+tag+'</div>'+block(body)+'</div>';
-const note=s=>'<div class="remark">'+txt(s)+'</div>';
+const note=s=>'<div class="remark"><svg class="idea ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3M9 15c0-2-3.2-3-3.2-7a6.2 6.2 0 0 1 12.4 0c0 4-3.2 5-3.2 7M12 15v-5l-2-2m2 2 2-2"/></svg>'+txt(s)+'</div>';
 function fit(){
  if(!root.offsetWidth)return;
  const targets=[...root.querySelectorAll('.cm')];
@@ -89,7 +92,7 @@ function draw(scrollUp=true){
  const c=chapters[page],idx=sel[page],list=sets[page],o=page===0&&cuts[idx]?Concepts.slices[idx]:list?.[idx];
  root.dataset.stage=page;
  const title=page===2?['Как связаны отрезок и его концы?','Как связаны область и её контур?','Как связаны поверхность и её край?',c[1]][idx]:c[1];
- let html='<div class="question"><h2>'+title+'</h2><p>'+txt(c[2])+'</p></div>';
+ let html='<div class="question"><h2>'+title.replace(/\?$/, '<span class="punctuation">?</span>')+'</h2><p>'+txt(c[2])+'</p></div>';
  if(list){
   html+='<div class="objects" style="--n:'+list.length+'" role="group" aria-label="Варианты">'+list.map((obj,j)=>'<button data-item="'+j+'" aria-pressed="'+(j===idx)+'">'+(obj.art?'<svg viewBox="-53 -46 106 92" aria-hidden="true">'+AtlasArt.plot(obj.art)+'</svg>':'')+'<span>'+obj.name+'</span><i>'+math(obj.sym)+'</i></button>').join('')+'</div>'+view(idx,o)
  }else html+=vector();
@@ -123,7 +126,7 @@ function sheet(id){
  setMode(false);hash('atlas');CourseAtlas.open(id);
 }
 window.courseSheet=()=>sheet();
-$('steps').innerHTML=chapters.map(([name],j)=>'<button data-step="'+j+'"><span></span>'+name+'</button>').join('');
+$('steps').innerHTML=chapters.map(([name],j)=>'<button data-step="'+j+'"><span aria-hidden="true">'+String(j+1).padStart(2,"0")+'</span>'+name+'</button>').join('');
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b)study(+b.dataset.step)};
 root.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;

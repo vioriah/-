@@ -1,13 +1,13 @@
 // Analytic illustrations. Coordinates are projected into the same 460 × 292 drawing area.
 window.Geo=(()=>{
 const {PI,cos,sin,hypot}=Math, tau=2*PI;
-const navy='#193e56',teal='#007d6f',light='#87c7bb',blue='#24659c',orange='#bd541e',gray='#7393a5',violet='#7653a5';
+const navy='#1c304e',teal='#1c4bec',light='#819afa',blue='#13659a',orange='#cc460c',gray='#657ea3',violet='#6b42b5';
 const pt=([x,y])=>x.toFixed(2)+' '+y.toFixed(2);
 const path=(d,c=teal,w=1.5,fill='none',extra='')=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="'+fill+'" '+extra+'/>';
 const line=(a,b,c,w,extra='')=>path('M'+pt(a)+'L'+pt(b),c,w,'none',extra);
 const dash=(a,b,c=gray)=>line(a,b,c,1.25,'stroke-dasharray="4 5"');
 const dot=(p,c=teal,r=4)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+c+'" stroke="white" stroke-width="1.5"/>';
-const label=([x,y],t,c=navy,sz=19,anchor='middle')=>'<text x="'+x+'" y="'+y+'" font-size="'+sz+'" fill="'+c+'" text-anchor="'+anchor+'">'+t+'</text>';
+const label=([x,y],t,c=navy,sz=19,anchor='middle')=>'<text style="font-family:Atlas Mono,DejaVu Sans Mono,monospace;font-style:normal" x="'+x+'" y="'+y+'" font-size="'+sz+'" fill="'+c+'" text-anchor="'+anchor+'">'+t+'</text>';
 function arrow(a,b,c=navy,w=1.8,k=8){
  if(hypot(b[0]-a[0],b[1]-a[1])<1)return '';
  const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),back=d=>[b[0]-k*cos(angle+d),b[1]-k*sin(angle+d)];
@@ -18,7 +18,7 @@ const poly=(pts,c=teal,w=1.5,f='none',closed=true,extra='')=>path('M'+pts.map(pt
 const curve=(fn,a,b,c,w,extra)=>poly(sample(fn,a,b),c,w,'none',false,extra);
 const svg=(s,title)=>'<svg class="drawing" viewBox="0 0 460 292" role="img" aria-label="'+title+'" stroke-linecap="round" stroke-linejoin="round">'+s+'</svg>';
 const boundary=(f,a=0,b=1,c=0,d=1)=>[...sample(t=>f(t,c),a,b,22),...sample(t=>f(b,t),c,d,22),...sample(t=>f(t,d),b,a,22),...sample(t=>f(a,t),d,c,22)];
-function mesh(fn,color=teal,fill='#d2efe7',n=11){
+function mesh(fn,color=teal,fill='#dfeaff',n=11){
  let s=poly(boundary(fn),color,2,fill);
  for(let j=1;j<n;j++){
   s+=curve(t=>fn(t,j/n),0,1,color,1,'opacity=".68"')+curve(t=>fn(j/n,t),0,1,color,1,'opacity=".68"')
@@ -55,13 +55,14 @@ function domains(i,k=1){
    
    
   }
-  s+=mesh(F,teal,'#caefe8df',16);
+  s+='<defs><linearGradient id="surface-shade" x1="0" x2=".25" y1="0" y2="1"><stop stop-color="#85acff" stop-opacity=".85"/><stop offset=".56" stop-color="#aecaff" stop-opacity=".78"/><stop offset="1" stop-color="#ebf4ff" stop-opacity=".73"/></linearGradient></defs>';
+  s+=mesh(F,teal,'url(#surface-shade)',16);
   if(surface&&k>0){
    s+=poly(patch(xy),blue,1.9,'#70acdd');
    for(const a of [p,q])for(const b of [r,l])s+=dash(F(a,b),xy(a,b),blue);
    s+=line(xy(q,r),[370,231],blue,1.4)+label([395,236],'dA',blue,23);
   }
-  s+=poly(patch(F),orange,2,'#ffb076');
+  s+=poly(patch(F),orange,2,'#ff9352');
   const t=F(q,r);s+=line(t,[382,t[1]-31],orange,1.4)+label([404,t[1]-31],surface?'dS':'dA',orange,24);
   const a=F(.1,.62);s+=label([a[0]-36,a[1]-36],surface?'S':'D',teal,28);
   for(const c of corners)s+=dot(F(...c),teal,3.5);
@@ -127,14 +128,14 @@ function pieces(i,split){
     return [230+sign*gap+u*123-v*(box?32:40),147+u*12+v*(box?28:61)-h*68+(curved?52*u*u-26-15*v*v:0)]
    };
    if(box){
-    s+=mesh((u,v)=>f(u,1,2*v-1),col,sign<0?'#dcf3ed':'#d9e9f9',4);
-    s+=mesh((u,v)=>f(u,2*v-1,1),col,sign<0?'#eefaf6':'#ecf5fd',4);
+    s+=mesh((u,v)=>f(u,1,2*v-1),col,sign<0?'#e1e8ff':'#d9e9f9',4);
+    s+=mesh((u,v)=>f(u,2*v-1,1),col,sign<0?'#eef2ff':'#ecf5fd',4);
     if(sign>0||split)s+=mesh((u,v)=>f(sign<0?0:1,2*u-1,2*v-1),sign<0?orange:blue,sign<0?'#ffdec8':'#b6d6ef',4);
     s+=arrow(f(1,0,0),f(1.38,0,0),col,2.5);
     if(split)s+=arrow(f(0,0,0),f(-.29,0,0),orange,2.8);
     else s+=dash(f(0,1,-1),f(0,1,1));
    }else{
-    s+=mesh((u,v)=>f(u,2*v-1),col,sign<0?'#d8f2ed':'#deedff',5);
+    s+=mesh((u,v)=>f(u,2*v-1),col,sign<0?'#dfe6ff':'#deedff',5);
     for(const y of [-1,1])s+=arrow(f(.52-sign*y*.13,y),f(.52+sign*y*.13,y),col,2.6);
     s+=arrow(f(1,sign*.15),f(1,-sign*.15),col,2.6);
     if(split)s+=arrow(f(0,-sign*.62),f(0,sign*.62),orange,3.4);
@@ -159,7 +160,7 @@ function laws(i){
   s+=label([225,153],'V',c,29)+label([356,76],'∂V',c,23);
  }else{
   if(i===0){
-   s+=poly(sample(pAngle=>p(pAngle),0,tau,80),c,2.4,'#d6f2eb');
+   s+=poly(sample(pAngle=>p(pAngle),0,tau,80),c,2.4,'#dceaff');
    for(let a=-3;a<=3;a++)for(let b=-2;b<=2;b++){
     if(!a&&!b||a*a+b*b>10)continue;
     const x=226+35*a,y=161-22*b;
@@ -198,13 +199,13 @@ function sliced(solid){
  if(!solid){
   const xy=(x,y)=>[67+322*x,235-183*y],f=x=>xy(x,x*x);
   s+=arrow([38,235],[430,235],gray)+arrow([67,257],[67,20],gray);
-  s+=poly([...sample(f),xy(1,0)],teal,1.9,'#cbefe7');
+  s+=poly([...sample(f),xy(1,0)],teal,1.9,'#deebff');
   for(let j=1;j<20;j++)s+=line(xy(j/20,0),f(j/20),teal,.8);
   s+=line(xy(.72,0),f(.72),orange,5)+dot(f(.72),orange)+dot(xy(.72,0),orange);
   s+=label([267,111],'y = x²',teal,23)+label([337,205],'D',teal,25)+label([390,259],'1')+label([299,260],'x₀',orange)+label([45,32],'y')+label([428,260],'x')+label([52,254],'0');
  }else{
   const a=[175,198],b=[399,240],c=[53,258],d=[175,29],v=[239,207],t=[239,129];
-  s+=poly([b,c,d],teal,1.9,'#c9eee8')+poly([a,c,d],teal,1.4,'#a4ddda77')+poly([a,b,d],teal,1.5,'#e3f5ef60');
+  s+=poly([b,c,d],teal,1.9,'#d6e3ff')+poly([a,c,d],teal,1.4,'#97b5ff77')+poly([a,b,d],teal,1.5,'#e3ebff60');
   s+=dash(a,c)+dash(a,b)+dash(a,d)+poly([a,b,c],blue,1.5,'#c1dae39c');
   s+=line(v,t,orange,4)+dot(v,orange)+dot(t,orange)+line(t,[307,97],orange);
   s+=label([343,93],'1 − x − y',orange)+label([175,19],'z')+label([415,248],'x')+label([40,268],'y')+label([173,243],'D',blue,22)+label([136,157],'V',teal,26)

@@ -2,6 +2,7 @@
 window.PlaneDrawing=(canvas,onPick)=>{
  'use strict';
  const g=canvas.getContext('2d');
+ const family=' "Atlas Mono","DejaVu Sans Mono",monospace';
  const tau=2*Math.PI,blue='#2466a0',rust='#c95017',teal='#08766b';
  let last=null,model,transform,zoom=1,panX=0,panY=0,raf=0,grid=true,drag=null;
  const digits=n=>Number.isFinite(n)?String(+n.toFixed(3)).replace('.',',').replace('-','−'):'';
@@ -61,16 +62,16 @@ window.PlaneDrawing=(canvas,onPick)=>{
    if(r<0||!(Number.isFinite(r+lo+hi)))return;
    g.beginPath();g.setLineDash(d);g.arc(X,Y,r*scale,-lo,-hi,true);g.lineWidth=w;g.strokeStyle=col;g.stroke();g.setLineDash([])
   }
-  const text=(s,x,y,col='#61788a',font='13px Inter, sans-serif',align='center')=>{
+  const text=(s,x,y,col='#61788a',font='13px'+family,align='center')=>{
    g.font=font;g.textAlign=align;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)
   };
-  function tag(str,x,y,col,white=false){
-   const font='600 '+(compact?12:14)+'px Inter, sans-serif';g.font=font;
+  function tag(str,x,y,col,side){
+   const font='600 '+(compact?12:14)+'px'+family;g.font=font;
    const w=g.measureText(str).width+15,h=compact?21:25;
-   x=clamp(x,5+w/2,W-w/2-5);y=clamp(y,5+h/2,H-h/2-5);
-   g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,6);g.fillStyle=white?'#ffffffef':col;g.fill();
-   if(white){g.lineWidth=1;g.strokeStyle=col+'4a';g.stroke()}
-   text(str,x,y+.35,white?col:'white',font)
+   x=clamp(x+side*(w/2+8),5+w/2,W-w/2-5);y=clamp(y,5+h/2,H-h/2-5);
+   g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,6);g.fillStyle='#ffffffef';g.fill();
+   g.lineWidth=1;g.strokeStyle=col+'4a';g.stroke();
+   text(str,x,y+.35,col,font)
   }
   function dot(pt,col,size=4.8){
    g.beginPath();g.arc(...pt,size,0,tau);g.fillStyle=col;g.fill();g.strokeStyle='#fff';g.lineWidth=1.65;g.stroke()
@@ -79,7 +80,7 @@ window.PlaneDrawing=(canvas,onPick)=>{
   const unit=(compact?38:57)/scale,magnitude=10**Math.floor(Math.log10(unit)),step=[1,2,2.5,5,10].map(n=>n*magnitude).find(n=>n>=unit)||magnitude*10;
   const xl=Math.ceil(-X/(scale*step)),xh=Math.floor((W-X)/(scale*step)),yl=Math.ceil((Y-H)/(scale*step)),yh=Math.floor(Y/(scale*step));
   const outer=Math.max(...[[0,0],[0,H],[W,H],[W,0]].map(([x,y])=>Math.hypot(x-X,y-Y)))/scale;
-  const axis='#687f8e',pale='#e0e9ec',numfont=(compact?'11':'13')+'px Inter, sans-serif';
+  const axis='#687f8e',pale='#e0e9ec',numfont=(compact?'12':'13')+'px'+family;
   if(grid){
    if(round){
     for(let i=1;i<=Math.min(200,outer/step);i++)arc(i*step,0,tau,pale,1);
@@ -100,16 +101,19 @@ window.PlaneDrawing=(canvas,onPick)=>{
   line([0,Y],[W-10,Y],axis,1.1);line([X,H],[X,10],axis,1.1);
   path([[W-17,Y-3.5],[W-10,Y],[W-17,Y+3.5]],axis,1.5);
   path([[X-3.5,17],[X,10],[X+3.5,17]],axis,1.5);
-  const labelFont='italic '+(compact?'16':'20')+'px Georgia,serif';
+  const labelFont='500 '+(compact?'16':'20')+'px'+family;
   text('x',W-18,Y-15,'#264354',labelFont);text('y',X+15,16,'#264354',labelFont);
   if(grid){
    text('0',X-12,Y+14,axis,numfont);
    const tick=n=>String(+n.toPrecision(5)).replace('.',',').replace('-','−');
+   let right=0;
    for(let i=xl;i<=xh;i++){
     const x=X+i*scale*step;
     if(!i||x<12||x>W-33)continue;
     line([x,Y-3],[x,Y+3],axis);
-    if(mode!=='xy'||Math.abs(x-X-scale*t)>32)text(tick(i*step),x,Y+16,axis,numfont)
+    const value=tick(i*step),half=g.measureText(value).width/2;
+    if(x-half<right+4||x+half>W-2||mode==='xy'&&Math.abs(x-X-scale*t)<32)continue;
+    text(value,x,Y+16,axis,numfont);right=x+half
    }
    for(let i=yl;i<=yh;i++){
     const y=Y-i*step*scale;
@@ -162,9 +166,8 @@ window.PlaneDrawing=(canvas,onPick)=>{
      if(gap<1&&i===1)return;
      const [x,y]=i?b:a,side=i?1:-1;
      const str=(lines.length===1&&!compact?inner+' = ':'')+digits(v);
-     const offset=compact||lines.length>1?27:45;
-     const dx=horiz?(gap<70?side*20:0):side*offset,dy=horiz?side*21:(gap<24?side*12:0);
-     tag(str,x+dx,y+dy,rust,true)
+     const dx=horiz&&gap<70?side*20:0,dy=horiz?side*21:(gap<24?side*12:0);
+     tag(str,x+dx,y+dy,rust,horiz?0:side)
     })
    }
   }
@@ -197,6 +200,7 @@ window.PlaneDrawing=(canvas,onPick)=>{
  const scaleBy=f=>{zoom=clamp(zoom*f,.35,16);draw()};
  canvas.addEventListener('wheel',e=>{e.preventDefault();scaleBy(Math.exp(clamp(-e.deltaY,-180,180)*.0017))},{passive:false});
  new ResizeObserver(draw).observe(canvas);
+ canvas.ownerDocument?.fonts?.ready.then(draw);
  return {update,paint,scaleBy,
   camera:()=>({zoom,panX,panY}),
   restore:view=>{({zoom,panX,panY}=view);draw()},

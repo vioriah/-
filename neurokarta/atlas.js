@@ -10,7 +10,7 @@ const text=(x,y,t,z,opts='')=>'<text x="'+x+'" y="'+(y+z*.35)+'" text-anchor="mi
 const rect=(w,h,r,opts='')=>'<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="'+r+'" '+opts+'/>';
 function formula(obj,y,z,maxW,maxH){
  if(!obj)return '';
- if(typeof obj==='string')return text(0,y,obj,Math.min(z*.75,maxW/(obj.length*.54)));
+ if(typeof obj==='string')return text(0,y,obj,Math.min(z*.75,maxW/(obj.length*.61)));
  const [l,t,w,h]=obj.box,k=Math.min(z/384,maxW/w,maxH/h);
  return '<g transform="translate(0 '+y+') scale('+k+') translate('+(-l-w/2)+' '+(-t-h/2)+')">'+obj.art+'</g>'
 }
@@ -26,7 +26,7 @@ function summaryNode(n){
  const pos=(id,y,maxW)=>formula(byId.get(id).sub,y,36,maxW,52);
  return '<g class="vertex summary" color="#153d53" transform="translate('+n.x+' '+n.y+')" role="button" tabindex="-1" data-key="'+n.id+'" aria-label="'+n.t+'">'+
   rect(n.w+14,n.h+14,26,'class="rim"')+rect(n.w,n.h,23,'class="shell" stroke="currentColor" fill="white" stroke-width="4"')+
-  '<g fill="#14394c">'+text(0,-151,n.t,30,'font-weight="700"')+
+  '<g fill="#14394c">'+text(0,-151,n.t,30,'data-span="510" font-weight="700"')+
   '<g transform="translate(-173 -87) scale(.82)" color="#007766">'+fieldSymbol()+'</g><g transform="translate(43 0)">'+pos('F',-88,313)+'</g></g>'+
   '<path d="M-234 -32H234" stroke="#cfdee6" stroke-width="2"/><g fill="#1b588b">'+text(0,0,'Вдоль пути · работа',23,'font-weight="700"')+pos('work',44,445)+'</g>'+
   '<g fill="#aa4c1e">'+text(0,98,'Через поверхность · поток',23,'font-weight="700"')+pos('phi',143,445)+'</g></g>'
@@ -42,8 +42,8 @@ function vertex(n){
  label+=rect(w,h,law?21:14,'fill="white"')+rect(w,h,law?21:14,'class="shell" fill="'+col+(law?'':pale)+'" stroke="'+col+'" stroke-opacity="'+(law||primary?1:0.53)+'" stroke-width="'+(law?1:primary?2.5:1.8)+'"');
  if(law){
   label+='<g color="#fff" transform="translate(-188 -65) scale(.88)">'+art(id)+'</g><g fill="white">';
-  label+=text(43,-65,n.t,n.id==='gauss'?20.4:29,'font-weight="700"');
-  label+=formula(sub,9,36,w-53,55)+'<path d="M-215 53H215" stroke="#ffffff55" stroke-width="1.6"/>'+text(0,81,n.more||extra,18.7)+'</g>';
+  label+=text(48,-65,n.t,n.id==='gauss'?20.4:29,'data-span="363" font-weight="700"');
+  label+=formula(sub,9,36,w-53,55)+'<path d="M-215 53H215" stroke="#ffffff55" stroke-width="1.6"/>'+text(0,81,n.more||extra,18.7,'data-span="460"')+'</g>';
  }else{
   let pad=ico?72:0;
   if(ico)label+='<g transform="translate('+(-w/2+40)+' 0) scale(.68)">'+art(id)+'</g>';
@@ -70,7 +70,7 @@ function setup(){
  const badge='<g fill="#19384d"><text x="69" y="61" font-size="20" font-weight="700" fill="#225979">МАТЕМАТИЧЕСКИЙ АНАЛИЗ</text><text x="68" y="132" font-size="54" font-weight="700">Интегралы и теория поля</text><text x="1200" y="100" font-size="24">Подпись на стрелке объясняет, как связаны понятия. Символ ∂ обозначает границу.</text><text x="5940" y="103" text-anchor="end" font-size="26" font-weight="700">165 узлов · 191 связь</text><path d="M65 177H5950M65 4204H5950" stroke="#c7d7df" stroke-width="2"/><text x="70" y="4240" font-size="18">Для формул Грина, Стокса и Гаусса предполагаются кусочно-гладкие границы и гладкость поля на всей области вместе с границей. Для повторных производных достаточно непрерывности вторых производных.</text><text x="5940" y="4240" font-size="18" text-anchor="end">U, f — скалярные поля · F = (P, Q, R) — векторное поле · ρ — плотность · n — единичная нормаль</text></g>';
  world.innerHTML=badge+wires+edges.map((e,i)=>path(e,i,'class="edge-hit"')).join('')+edges.map(annotation).join('')+nodes.map(vertex).join('');
  mini.innerHTML=edges.map(e=>'<path d="'+e.path+'" stroke="'+c(e)+'" fill="none" stroke-width="10" opacity=".22"/>').join('')+nodes.map(n=>'<rect x="'+(n.x-n.w/2)+'" y="'+(n.y-n.h/2)+'" width="'+n.w+'" height="'+n.h+'" rx="18" fill="'+c(n)+'" opacity="'+(['law','summary'].includes(n.kind)?1:.35)+'"/>').join('')+'<rect id="window" fill="#10645f10" stroke="#10645f" rx="65" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
- const adjust=()=>{const changes=Array.from(world.querySelectorAll('text[data-span]')).map(el=>[el,Number(el.dataset.span)/el.getComputedTextLength()]);for(const [el,k] of changes)if(k<1)el.setAttribute('transform','scale('+k+' 1)')};
+ const adjust=()=>{const changes=Array.from(world.querySelectorAll('text[data-span]')).map(el=>[el,Number(el.dataset.span)/el.getComputedTextLength()]);for(const [el,k] of changes)if(k<1)el.setAttribute('transform','scale('+k+' 1)');else el.removeAttribute('transform')};
  document.fonts.ready.then(adjust);
  const observeDisplay=new ResizeObserver(()=>{
   if(board.clientWidth){adjust();observeDisplay.disconnect()}

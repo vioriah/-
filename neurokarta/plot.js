@@ -9,7 +9,8 @@ window.PlotView=(canvas,get,save)=>{
   drawLine(a,b,color,w);const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
   for(const a of [angle-Math.PI/4,angle+Math.PI/4])drawLine(b,[b[0]-k*Math.cos(a),b[1]-k*Math.sin(a)],color,w)
  }
- const text=(s,x,y,col='#557083',size=12)=>{g.font='500 '+size+'px Inter, sans-serif';g.fillStyle=col;g.fillText(s,x,y)};
+ const font=size=>'500 '+size+'px "Atlas Mono","DejaVu Sans Mono",monospace';
+ const text=(s,x,y,col='#557083',size=12)=>{g.font=font(size);g.fillStyle=col;g.fillText(s,x,y)};
  function paint(){
   raf=0;
   if(!canvas.clientWidth||!canvas.clientHeight)return;
@@ -40,13 +41,20 @@ window.PlotView=(canvas,get,save)=>{
   const major=Math.pow(10,Math.floor(Math.log10(L*.62))),step=[.2,.5,1,2,5,10].map(x=>major*x).find(h=>h>=L/5.2)||major;
   const axes=tilted?['x','y','z']:['x','y'],col=tilted?['#ba5031','#027965','#285f9c']:['#496575','#496575'];
   if(state.grid){
+   const occupied=tilted?[]:[[cx-15,cy+15,12]];
+   g.font=font(12);
    for(let i=-Math.floor(L/step);i<=Math.floor(L/step);i++){
     const s=i*step;
     if(i===0)continue;
     for(let j=0;j<2;j++){
      const q=k=>project(j?[s,k]:[k,s]);
      drawLine(q(-L),q(L),'#dfe9ec');
-     if(state.axes&&(!tilted||i%2===0)){const p=q(0);text(+s.toPrecision(4),p[0]+(j?-4:5),p[1]+(j?16:-4))}
+     if(!state.axes||tilted&&i%2!==0)continue;
+     const p=q(0),value=+s.toPrecision(4),w=g.measureText(value).width;
+     const x=p[0]+(j?-w/2:5),y=p[1]+(j?16:-4);
+     if(x<1||x+w>=width||y<12||y+3>height)continue;
+     if(occupied.some(([a,b,d])=>Math.abs(y-b)<15&&x<a+d+4&&x+w+4>a))continue;
+     occupied.push([x,y,w]);text(value,x,y)
     }
    }
   }
@@ -126,5 +134,6 @@ window.PlotView=(canvas,get,save)=>{
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();zoomAt(Math.exp(-clamp(e.deltaY,-200,200)*.00165),e.clientX-r.left,e.clientY-r.top);save()},{passive:false});
  new ResizeObserver(draw).observe(canvas);
+ canvas.ownerDocument?.fonts?.ready.then(draw);
  return {draw,paint,zoomAt}
 };
