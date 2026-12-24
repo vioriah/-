@@ -64,6 +64,7 @@ window.LessonFigure=(()=>{
  }
  // Independent subproblems must not be drawn as overlapping constraints.
  function single(t,i=0){
+  if(t.variants?.length)return {...t,...t.variants[i]};
   if(t.id==='D2348')return {...t,expressions:[t.expressions[i]],projection:i?'x^2+y^2<=a^2':plane.D2348};
   if(!['D2152','D2135','D2220'].includes(t.id))return t;
   const projection=TaskSolutions.records[t.id].projection?.[i];
@@ -78,9 +79,9 @@ window.LessonFigure=(()=>{
   }
   if(single(t)!==t){
    group.className='sl-variants';
-   t.expressions.forEach((_,i)=>{
+   (t.variants||t.expressions).forEach((_,i)=>{
     const b=document.createElement('button');
-    b.type='button';b.textContent=t.id==='D2348'?['Конус из условия','Конус из ответа'][i]:'Пункт '+'абвгде'[i];b.onclick=()=>show(i);
+    b.type='button';b.textContent=t.variants?.[i]?.label||(t.id==='D2348'?['Конус из условия','Конус из ответа'][i]:'Пункт '+'абвгдежзикл'[i]);b.onclick=()=>show(i);
     group.append(b)
    });
    host.append(group)

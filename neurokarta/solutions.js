@@ -2,7 +2,7 @@
 window.TaskSolutions=(()=>{
 'use strict';
 const T=String.raw;
-const records={...window.SolutionsControl,...window.SolutionsDouble,...window.SolutionsVector,...window.SolutionsField,...window.SolutionsParam,...window.SolutionsFunctions,...window.SolutionsGraphs,...window.SolutionsInverse,...window.SolutionsRelations,...window.SolutionsStart};
+const records={...window.SolutionsControl,...window.SolutionsDouble,...window.SolutionsVector,...window.SolutionsField,...window.SolutionsParam,...window.SolutionsFunctions,...window.SolutionsGraphs,...window.SolutionsInverse,...window.SolutionsRelations,...window.SolutionsEarly,...window.SolutionsLimits,...window.SolutionsLimitExtra,...window.SolutionsContinuous,...window.SolutionsStart};
 const area=['Площадь области',T`S=\iint_D dx\,dy`],
  polar=['Полярные координаты',T`x=r\cos\varphi,\quad y=r\sin\varphi,\quad dA=r\,dr\,d\varphi`],
  v=['Высота столбика',T`V=\iint_D(z_{\max}-z_{\min})\,dx\,dy`],
@@ -60,6 +60,30 @@ const support={
  'M2298.1':['Обращение параболы',T`y=2-x^2,\quad x\ge0\Rightarrow x=\sqrt{2-y}`]
 };
 for(const [key,pair] of Object.entries(support))records[key].extras=[...(records[key].extras||[]),pair];
+// Identities used in the first elementary constructions.
+function supplement(numbers,name,tex){
+ for(const n of numbers.split(' '))records['D'+n].extras.push([name,tex])
+}
+supplement('7 9 33 44 45 46','Изменение линейной функции',T`f(x_2)-f(x_1)=k(x_2-x_1)`);
+supplement('8','Исключение коэффициента',T`a+b=u,\ 9a+3b=v\ \Longrightarrow\ 6a=v-3u`);
+supplement('10','Положительная часть',T`\max(x,0)=(x+|x|)/2`);
+supplement('11 15 71 77','Корень в формуле и в знаменателе',T`\sqrt u\in\mathbb R\iff u\ge0,\qquad \frac1{\sqrt u}\in\mathbb R\iff u>0`);
+supplement('22 25 65 66','Чётная и нечётная степень',T`(-x)^{2k}=x^{2k},\quad(-x)^{2k+1}=-x^{2k+1},\quad k\in\mathbb Z,\ x\ne0`);
+supplement('24','Восстановление из полусуммы и полуразности',T`\frac{u+v}2+\frac{u-v}2=u`);
+supplement('28','Сумма масс',T`m=\sum_i q_i\Delta l_i`);
+supplement('31 47 48 49 50','Квадрат суммы',T`(u+v)^2=u^2+2uv+v^2`);
+supplement('37','Значения на окружности',T`\sin(-\pi/2)=-1,\quad\sin0=0,\quad\tan(\pi/4)=1`);
+supplement('54','Куб разности',T`(x-1)^3=x^3-3x^2+3x-1`);
+supplement('72 73 74','Вещественный кубический корень',T`\sqrt[3]{x^3}=x,\qquad \sqrt[3]{x^2}=|x|^{2/3}`);
+supplement('76','Разность квадратов',T`x^2-y^2=(x-y)(x+y)`);
+supplement('78','Равносильное условие на знак',T`u/v\ge0\iff uv\ge0,\ v\ne0`);
+supplement('86 87 89 96 100','Ординаты на четвертях периода',T`\sin0=0,\ \sin(\pi/2)=1,\ \sin\pi=0,\ \sin(3\pi/2)=-1`);
+supplement('95','Квадрат тангенса',T`1+\tan^2 x=1/\cos^2x`);
+supplement('99','Значения косинуса',T`\cos(k\pi)=(-1)^k,\quad\cos((k+1/2)\pi)=0,\quad k\in\mathbb Z`);
+for(const n of [11,13,23,26,38,42,43,51,127,128,130]){
+ const r=records['D'+n], stride=n===130?2:1;
+ r.variants=Array.from({length:r.expressions.length/stride},(_,i)=>({expressions:r.expressions.slice(i*stride,(i+1)*stride),range:r.range}))
+}
 // The original plain-text question is also an alias for photo/text matching.
 const byId=new Map(Problems.map(t=>[t.id,t]));
 const nodeIds=new Set(window.ATLAS?.nodes.map(n=>n.id));
@@ -73,6 +97,7 @@ for(const [id,r] of Object.entries(records)){
   Problems.push(t);byId.set(id,t)
  }
  if(id==='D2294')t.question=r.question;
+ if(r.variants)t.variants=r.variants;
  if(r.expressions)t.expressions=r.expressions;
  if(r.range)t.range=r.range;
  if(r.title)t.title=r.title;
