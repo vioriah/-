@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),bench=$('workbench'),body=document.body;
 const title=Coursework.label;
 const sorted=Problems.slice().sort((a,b)=>'DMB'.indexOf(a.source)-'DMB'.indexOf(b.source)||title(a).localeCompare(title(b),'ru',{numeric:true}));
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-let currentTask,chosen,topic='',from='',pane='tasks',preview=GraphEditor.make([]);
+let currentTask,chosen,figureTask,topic='',from='',pane='tasks',preview=GraphEditor.make([]);
 const viewer=PlotView($('preview'),()=>preview,()=>{});
 function topicItems(){
  // A link shows shared problems first and examples of either endpoint next.
@@ -148,48 +148,55 @@ const paths={
 };
 for(const id in TwoMethods)TwoMethods[id]=TwoMethods[id].map(([heading,body],i)=>'<details class="approach"><summary>'+heading+'</summary><p>'+body+'</p><button class="region-button" data-approach="'+i+'">Показать путь на карте</button>'+(i===1?'<button class="region-button" id="open-reduction">Открыть интеграл в редакторе</button>':'')+'</details>').join('');
 function loadChosen(){
- const t=chosen;
+ const t=figureTask?.id===chosen.id?figureTask:chosen;if(!t.expressions.length)return;
  GraphEditor.load(t.expressions,t.range,title(t)+' · '+t.title,Sections.taskOptions(t.id));
  currentTask=t.id
 }
 function problem(){
  const t=chosen;if(!t)return;
- const hasImage=t.source!=='M'&&t.page>0;
- $('problem-body').scrollTop=0;
- $('plate').hidden=!hasImage||pane==='pictures';$('preview').hidden=hasImage&&pane!=='pictures';
+ const S=TaskSolutions,rec=S.records[t.id],hasGraph=!!t.expressions.length;
+ const box=$('problem-body'),prompt=$('prompt');
+ box.scrollTop=0;box.classList.toggle('sl-wide',!hasGraph);
+ $('plate').hidden=true;$('preview').hidden=!hasGraph;
  const source=title(t)+(t.source==='M'?' · с. '+t.page:'');
- const expanded=pane==='pictures';
- const answer=TwoMethods[t.id]|| (hasImage?'<img loading="lazy" class="solution" src="plates/p'+t.page+'.webp" alt="Ход решения и ответ. '+source+'">':'<p>'+escape(t.answer)+'</p>');
- const extra=t.id==='D2348'?'<button id="other-cone">Версия из условия</button>':'';
- $('prompt').innerHTML='<div class="source">'+source+'</div><h3>'+escape(t.title)+'</h3><p>'+escape(t.question)+'</p>'+
- '<div class="problem-actions"><button id="build-task">Построить в редакторе</button>'+extra+'</div>'+
- (expanded?'<div class="math-lines">'+t.expressions.map(x=>'<code>'+escape(x)+'</code>').join('')+'</div>'+(hasImage?'<details><summary>Чертёж из конспекта</summary><img src="plates/m'+t.page+'.webp" alt="Исходный рисунок"></details>':''):
- '<details><summary>Подсказка</summary><p>'+escape(t.hint)+'</p></details><details><summary>Разбор и ответ</summary>'+answer+'</details>');
- if(hasImage){
-  const img=$('plate').querySelector('img');img.src='plates/m'+t.page+'.webp';img.alt='Чертёж · '+t.title
- }
- if(!$('preview').hidden){
-  preview=GraphEditor.make(t.expressions,t.range);preview.dim=GraphEditor.get3d(preview)?3:2;
-  preview.drawings=preview.rows.map(row=>({color:row.color,geo:LabMath.geometry(LabMath.compile(row.value),preview)}));viewer.draw()
- }
- const solve=document.createElement('button');
- solve.className='task-bank-button';solve.textContent='Разобрать задачу';
- solve.onclick=()=>window.Bank.open(t.id);
- $('build-task').after(solve);
- $('build-task').onclick=()=>{openEditor();loadChosen()};
- if(extra)$('other-cone').onclick=()=>{openEditor();GraphEditor.load(['x^2/a^2+y^2/b^2=z^2/c^2;0<=z<=b'],2,title(t)+' · эллиптический конус')};
+
+ prompt.innerHTML='<div class="source">'+source+'</div><h3>'+escape(t.title)+'</h3>'+S.prompt(rec)+
+ '<div class="problem-actions sl-actions">'+S.toggleButton()+(hasGraph?'<button id="build-task">Построить в редакторе</button>':'')+'</div>'+
+ '<div class="sl-body"></div><div class="sl-short">'+
+ (pane==='pictures'?'<div class="math-lines">'+t.expressions.map(x=>'<code>'+escape(x)+'</code>').join('')+'</div>':
+ (t.hint?'<details><summary>Подсказка</summary><p>'+escape(t.hint)+'</p></details>':''))+'</div>'+
+ (TwoMethods[t.id]?'<div class="sl-links" hidden>'+TwoMethods[t.id]+'</div>':'');
+ figureTask=LessonFigure.single(t);let activePart=0;
+ preview=LessonFigure.build(figureTask);
+ if(preview)viewer.draw();
+ const region=prompt.querySelector('.sl-body');
+ S.toggle(prompt.querySelector('.sl-toggle'),on=>{
+  box.classList.toggle('sl-wide',on||!hasGraph);
+  prompt.querySelector('.sl-short').hidden=on;
+  if(TwoMethods[t.id])prompt.querySelector('.sl-links').hidden=!on;
+  region.innerHTML=on?S.formulas(rec.formulas)+'<div class="sl-pair"></div>'+S.solution(rec):'';
+  if(on){
+   const pair=region.querySelector('.sl-pair');
+   LessonFigure.variants(region.querySelector('.sl-formulas'),t,(task,i)=>{
+    if(activePart!==i){figureTask=task;preview=LessonFigure.build(task);currentTask=null;activePart=i}
+    LessonFigure.pair(pair,task,preview)
+   },activePart)
+  }else if(preview)viewer.draw()
+ });
+ if(hasGraph)$('build-task').onclick=()=>{openEditor();loadChosen()};
+
  for(const btn of $('prompt').querySelectorAll('[data-approach]'))btn.onclick=()=>{window.courseSheet();CourseAtlas.route(paths[t.id][Number(btn.dataset.approach)])};
  if($('open-reduction'))$('open-reduction').onclick=()=>{
   const [region,density,mode]=({M2412:['x^2+y^2+z^2<=a^2','3','sph'],M2395:['x>=0; y>=0; x+y<=a','-3','xy'],M2418:['x>=0; y>=0; x+y<=a','6','xy']})[t.id];
   openEditor();GraphEditor.load([region],t.range,title(t),{density,mode,slicing:true})
  };
- const more=$('prompt').querySelectorAll('details');
+ const more=$('prompt').querySelectorAll('.sl-short details');
  for(const d of more)d.ontoggle=()=>{
   if(!d.open)return;
   d.scrollIntoView({block:'nearest'})
  }
 }
-$('plate').onclick=()=>{switchPane('pictures');$('prompt').querySelector('details').open=true};
+
 function openFromHash(){
 const anchor=location.hash.slice(1);
 if(/^plot=\d+:\d+:\d+$/.test(anchor))insert(anchor.slice(5));

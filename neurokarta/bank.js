@@ -45,6 +45,7 @@ function leave(){
 for(const id of ['sheet-mode','study-mode','brand','lab-mode'])$(id).addEventListener('click',leave,true);
 const btn=(attr,name,cls='')=>'<button '+attr+' class="'+cls+'">'+name+'</button>';
 const dir=BankDirectory,C=Coursework;
+let lessonTab='all';
 let group=null,expanded='',shelf='all',variant=0,returnY=0;
 const pane=$('bank-content'),search=$('bk-find');
 const sourceTabs=()=>[['ready','С разборами',dir.ready.length],['mine','Мои задачи',C.tasks.length+loaded.length],...['D','M'].map(k=>[k,I.names[k],dir.books[k].count])];
@@ -67,7 +68,7 @@ function row(t){
 function catalog(filter=source,term='',scope=null,section='all',chapter='',scroll=0){
  enter();resetAsync();
  $('bk-catalog').hidden=false;$('bk-detail').hidden=true;$('bk-crumb').textContent='';
- source=filter;limit=35;group=scope;shelf=section;expanded=chapter;variant=0;
+ source=filter;limit=35;lessonTab='all';group=scope;shelf=section;expanded=chapter;variant=0;
  search.value=term;sources();renderList();pane.scrollTop=scroll;
 }
 function backToList(){
@@ -85,8 +86,11 @@ function renderList(){
  }else if(source==='mine'){
   ({summary,html}=dir.mine(q,shelf,variant,loaded,row))
  }else{
-  const rows=dir.ready.filter(t=>dir.matches(I.label(t)+' '+t.title+' '+t.question,q));
-  summary='Задачи из сборников с решениями и интерактивными чертежами';
+  const groupOf=t=>t.source==='M'?'M':+t.number>=2113&&+t.number<=2400?'VII':'I';
+  const rows=dir.ready.filter(t=>(q||lessonTab==='all'||groupOf(t)===lessonTab)&&dir.matches(I.label(t)+' '+t.title+' '+t.question,q));
+  const solved=dir.ready.filter(t=>t.source==='D');
+  summary='Демидович · '+solved.length+' из '+dir.books.D.count+' задач с разбором　 Минорский · '+(dir.ready.length-solved.length);
+  if(!q)summary+='<div class="sl-variants sl-index">'+[['all','Все'],['VII','VII · Интегралы и поля'],['I','I · Введение в анализ'],['M','Минорский']].filter(([id])=>id==='all'||dir.ready.some(t=>groupOf(t)===id)).map(([id,title])=>btn('data-lessons="'+id+'" aria-pressed="'+(lessonTab===id)+'"',title)).join('')+'</div>';
   html=rows.slice(0,limit).map(row).join('')+(rows.length>limit?btn('data-next','Ещё задачи','bk-secondary'):'')
  }
  $('bk-files').hidden=source!=='mine'||shelf!=='saved'||!!q;
@@ -145,6 +149,7 @@ function resetAsync(){
  $('bk-whole').disabled=false;$('bk-solve').disabled=false;$('ocr-progress').hidden=true;$('read-crop').disabled=false;
 }
 function clearOutput(){
+ $('bk-plane').replaceChildren();$('bk-space').textContent='';
  answer=null;scene=null;$('bk-drawing').hidden=true;$('bk-keep').hidden=true;
  for(const k of ['bk-steps','bk-head','bk-similar'])$(k).replaceChildren();
  note('')
@@ -184,6 +189,7 @@ function preview(){
 function detail(text='',opts=null){
  if(!body.classList.contains('bank-on'))returnY=0;
  else if(!$('bk-catalog').hidden)returnY=pane.scrollTop;
+ $('bk-detail').classList.remove('sl-reading');
  resetAsync();enter();lastId=opts?.id||'';panelTask=null;current=null;
  $('bk-detail').hidden=false;$('bk-catalog').hidden=true;$('bk-crumb').textContent='Редактор';
  $('bk-photo').hidden=$('bk-source').hidden=true;
@@ -208,7 +214,7 @@ function open(id,text=''){
   group=dir.path(t);expanded=group?.chapter.no||'';variant=0;search.value=''
  }
  if(t.ref){loadPage(t);return}
- detail(t.question);showKnown(t)
+ detail(t.question);showKnown(t,false)
 }
 function showSimilar(text,data,t){
  const {similar:related,reason}=I.match(text,data,t?.id);
@@ -231,26 +237,35 @@ function header(name,title){
 function stepHtml(step,i){
  return '<section class="bk-step"><b>'+(i+1)+'</b><div><h3>'+esc(step.title)+'</h3>'+(step.body?'<p>'+esc(step.body)+'</p>':'')+(step.tex?'<div class="bk-math">'+math(step.tex)+'</div>':'')+'</div></section>'
 }
-function showKnown(t){
+function showKnown(t,initial=true){
  panelTask=t;current=field.value;
  $('bk-crumb').textContent=I.label(t);header(I.label(t),t.title);
  $('bk-head').insertAdjacentHTML('beforeend',contextLink(t));
- const scan=t.page>0&&t.source!=='M';
+ const S=TaskSolutions,r=S.records[t.id];
  const data={...t,options:{...Sections.taskOptions(t.id),...C.drawingMode(t.id,source==='mine'?shelf:'')}};
- showGraph(data);
- $('bk-source').hidden=false;
- $('bk-source').innerHTML='<strong>'+esc(I.label(t))+'</strong>'+(t.source!=='B'?btn('data-original="'+t.source+parseInt(t.number)+'"','Страница сборника'):'');
- const steps=C.solutions[t.id]||window.MinorSteps?.[t.id]||window.AreaSteps?.[t.id];
- $('bk-steps').innerHTML=(steps?steps.map(stepHtml).join(''):(t.hint?stepHtml({title:'С чего начать',body:t.hint},0):'')+
-  (scan?'<h3>Ход решения и ответ</h3><img class="bk-plate" src="plates/p'+t.page+'.webp" alt="Подробный разбор">'+
-    '<details><summary>Чертёж из решения</summary><img class="bk-plate" src="plates/m'+t.page+'.webp" alt="Чертёж"></details>':
-    stepHtml({title:'Разбор и ответ',body:t.answer},1)))+
-  btn('data-lab="'+t.id+'"','Материалы под картой','bk-secondary');
- const polar=C.polar[t.id];
- if(polar)$('bk-steps').insertAdjacentHTML('afterbegin','<details class="dir-method"'+(data.options.mode==='polar'?' open':'')+'><summary>Пределы в полярных координатах</summary><p>'+polar[0]+'</p>'+polar.slice(1).map(tex=>'<div class="bk-math">'+math(tex)+'</div>').join('')+'<p>На каждом участке подставляем '+math('x=r\\cos\\varphi,\\ y=r\\sin\\varphi',false)+' и заменяем элемент площади на '+math('r\\,dr\\,d\\varphi',false)+'.</p></details>');
- const alt=C.cylindrical[t.id];
- if(alt)$('bk-steps').insertAdjacentHTML('afterbegin','<details class="dir-method" open><summary>Масса в цилиндрических координатах</summary><p>'+alt[0]+'</p>'+alt.slice(1,3).map(tex=>'<div class="bk-math">'+math(tex)+'</div>').join('')+'<p>После интегрирования по высоте и радиусу положим '+math('t=\\tan\\varphi',false)+'.</p><div class="bk-math">'+math(alt[3])+'</div></details>');
- showSimilar(t.question,t,t);
+ const head=$('bk-head'),steps=$('bk-steps');
+ $('bk-detail').classList.add('sl-reading');
+ const url='#bank/task/'+encodeURIComponent(t.id);
+ if(location.hash!==url)history.replaceState(null,'',url);
+ head.insertAdjacentHTML('beforeend',S.prompt(r)+'<div class="sl-actions">'+S.toggleButton()+
+  btn('data-edit-question="'+t.id+'"','Редактировать условие','bk-secondary')+'</div><div class="sl-principles"></div>');
+ S.toggle(head.querySelector('.sl-toggle'),on=>{
+  head.querySelector('.sl-principles').innerHTML=on?S.formulas(r.formulas):'';
+  steps.innerHTML=on?S.solution(r)+(t.tags?.length?btn('data-lab="'+t.id+'"','Материалы под картой','bk-secondary'):''):'';
+  $('bk-plane').replaceChildren();$('bk-space').textContent='';$('bk-drawing').hidden=true;
+  if(!on)return;
+  LessonFigure.variants(head.querySelector('.sl-principles'),data,task=>{
+   $('bk-plane').replaceChildren();$('bk-space').textContent='';
+   showGraph(task);
+   if(!scene||$('bk-drawing').hidden)return;
+   const plane=LessonFigure.projected(task,scene);
+   if(plane){
+    LessonFigure.mount($('bk-plane'),plane,'Проекция на Oxy');
+    $('bk-space').textContent='В пространстве'
+   }
+  })
+ },initial);
+ showSimilar(t.question,t,t)
 }
 function presented(data){
  header('Решение',data.title);showGraph(data);
@@ -518,7 +533,18 @@ field.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault
 $('bank').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const d=b.dataset;
- if('demo'in d){
+ if(d.lessons){lessonTab=d.lessons;limit=35;renderList()}
+ else if(d.practice){
+  const on=b.getAttribute('aria-expanded')!=='true',r=TaskSolutions.records[d.practice];
+  b.setAttribute('aria-expanded',String(on));b.textContent=on?'Скрыть разбор':'Разобрать задачу';
+  b.nextElementSibling.innerHTML=on?TaskSolutions.formulas(r.formulas)+TaskSolutions.solution(r):''
+ }
+ else if(d.editQuestion){
+  const t=I.get(d.editQuestion);
+  detail(t.question);panelTask=t;current=field.value;field.focus();
+  history.replaceState(null,'','#bank')
+ }
+ else if('demo'in d){
   b.disabled=true;
   fetch('./ocr/sector-example.png').then(r=>r.blob()).then(startPhoto).catch(()=>note('Не удалось открыть пример.')).finally(()=>b.disabled=false)
  }
@@ -569,6 +595,15 @@ $('import-notes').onchange=async e=>{
 };
 window.Bank={open,leave,suggestions};
 function route(){
+ const targetId=location.hash.match(/^#bank\/task\/([A-Za-z0-9%.]+)$/);
+ if(targetId){
+  const t=Problems.find(x=>encodeURIComponent(x.id)===targetId[1]);
+  if(t){open(t.id);return}
+ }
+ if(location.hash==='#bank/practice'||location.hash==='#bank/terms'){
+  const topic=C.topics.find(t=>t.resource?.[1].endsWith(location.hash.slice(6)));
+  if(topic){catalog('mine','',null,topic.key);return}
+ }
  const target=location.hash.match(/^#bank(?:\/(mine|D|M))?$/);
  if(target)catalog(target[1]||'ready');else leave()
 }

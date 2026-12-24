@@ -91,6 +91,10 @@ const aliases=[
  ['D2183','Найти площадь, ограниченную кривыми r=a(1+cos φ) и r=a cos φ (a>0)']
 ];
 const stems=new Map(Problems.map(p=>[statement(p.question),p]));
+for(const t of Problems){
+ const q=window.TaskSolutions?.records[t.id]?.question;
+ if(q)stems.set(statement(q),t)
+}
 for(const [id,text] of aliases)stems.set(statement(text),knownMap.get(id));
 function verified(s){
  const {n,code,rest}=citation(s);

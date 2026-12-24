@@ -4,7 +4,8 @@ window.BankDirectory=(()=>{
  'use strict';
  const I=ProblemIndex,C=Coursework;
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
- const ready=Problems.filter(t=>t.source!=='B').sort((a,b)=>a.source.localeCompare(b.source)||Number(a.number)-Number(b.number));
+ const course=t=>+(t.source==='D'&&+t.number>=2113&&+t.number<=2400);
+ const ready=Problems.filter(t=>t.source!=='B').sort((a,b)=>a.source.localeCompare(b.source)||course(b)-course(a)||Number(a.number)-Number(b.number));
  const books={},parts=new Map(),paths=new Map(),byNumber=new Map();
  for(const t of ready){
   const key=t.source+parseInt(t.number);
@@ -118,7 +119,7 @@ window.BankDirectory=(()=>{
     (saved.length?saved.map(row).join(''):'<div class="bk-empty">Сохранённых задач пока нет.'+link('data-new class="bk-secondary"','Ввести условие')+'</div>')};
    const columns=C.blocks.map(b=>'<section class="dir-exam" data-exam="'+b.no+'">'+
     link('class="dir-exam-title" data-shelf="'+b.no+'"','<span><b>КР '+b.no+'</b>'+count(groupRows(b).length)+'</span><strong>'+b.title+'</strong>')+
-    b.topics.map(t=>link('class="dir-topic" data-shelf="'+t.key+'"','<span>'+t.title+'</span><small>'+(topicRows(t).length||'PDF')+'</small>'+chevron)).join('')+'</section>').join('');
+    b.topics.map(t=>link('class="dir-topic" data-shelf="'+t.key+'"','<span>'+t.title+'</span><small>'+(topicRows(t).length||(t.key==='1-1'?'4':'А–Я'))+'</small>'+chevron)).join('')+'</section>').join('');
    return {summary:subnav,html:'<div class="dir-exams">'+columns+'</div><div class="dir-total"><span>Задача может встречаться в нескольких темах.</span><strong>Всего · '+count(C.blocks.reduce((s,b)=>s+groupRows(b).length,0))+'</strong></div>'}
   }
   const nav=[link('data-shelf="all"','Контрольные')];
@@ -127,7 +128,7 @@ window.BankDirectory=(()=>{
   const rows=topic?topicRows(topic):groupRows(block);
   const options=[0,1,2].filter(n=>!n||rows.some(t=>C.meta.get(t.id)?.variant===n));
   const tabs=options.length>1?'<div class="dir-tabs dir-variants">'+options.map(v=>link('data-variant="'+v+'" aria-pressed="'+(v===variant)+'"',v?'Вариант '+v:'Все')).join('')+'</div>':'';
-  const resource=topic?.resource?'<a class="dir-resource" href="'+topic.resource[1]+'" target="_blank" rel="noopener">'+topic.resource[0]+' · PDF'+chevron+'</a>':'';
+  const resource=topic?.resource&&window.TaskSolutions?TaskSolutions.resource(topic.resource[1].endsWith('practice')?'practice':'terms'):'';
   return {summary:trail(nav),html:'<section class="dir-section"><h2>'+esc(topic?.title||block.title)+'</h2>'+resource+tabs+rows.filter(t=>!variant||C.meta.get(t.id)?.variant===variant).map(row).join('')+'</section>'}
  }
  return {books,parts,ready,path,textbook,mine,matches,missing,byNumber}

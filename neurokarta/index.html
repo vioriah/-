@@ -26,7 +26,7 @@
 <script src="course.js?v=12" defer></script>
 <link rel="stylesheet" href="workbench.css">
 <script src="problems.js?v=11" defer></script>
-<script src="coursework.js?v=11" defer></script>
+<script src="coursework.js?v=13" defer></script>
 <script src="math-engine.js" defer></script>
 <script src="plot.js?v=12" defer></script>
 <link rel="stylesheet" href="sections.css">
@@ -38,23 +38,36 @@
 <script src="slice3d.js" defer></script>
 <script src="graph-input.js?v=10" defer></script>
 <script src="sections.js?v=11" defer></script>
-<script src="workbench.js?v=11" defer></script>
+<script src="minor-steps.js?v=13" defer></script>
+<script src="solution-control.js?v=13" defer></script>
+<script src="solution-double.js?v=13" defer></script>
+<script src="solution-vector.js?v=13" defer></script>
+<script src="solution-start.js?v=13" defer></script>
+<script src="solution-param.js?v=13" defer></script>
+<script src="solution-field.js?v=13" defer></script>
+<script src="solution-functions.js?v=13" defer></script>
+<script src="solution-graphs.js?v=13" defer></script>
+<script src="solution-inverse.js?v=13" defer></script>
+<script src="solution-relations.js?v=13" defer></script>
+<script src="solutions.js?v=13" defer></script>
+<script src="solution-figures.js?v=13" defer></script>
+<script src="workbench.js?v=13" defer></script>
 <link rel="stylesheet" href="screen.css?v=10">
 <link rel="stylesheet" href="bank.css?v=11">
 <script src="screen.js?v=10" defer></script>
 <script src="book-d.js?v=11" defer></script>
 <script src="book-m.js" defer></script>
 <script src="exercise-locations.js" defer></script>
-<script src="minor-steps.js" defer></script>
 <script src="bank-drawing.js" defer></script>
-<script src="bank-library.js?v=11" defer></script>
+<script src="bank-library.js?v=13" defer></script>
 <script src="photo-ocr.js?v=9" defer></script>
 <script src="iterated.js" defer></script>
 <script src="bank-calc.js?v=9" defer></script>
 <script src="bank-contents.js?v=11" defer></script>
-<script src="bank-directory.js?v=11" defer></script>
-<script src="bank.js?v=11" defer></script>
+<script src="bank-directory.js?v=13" defer></script>
+<script src="bank.js?v=13" defer></script>
 <link rel="stylesheet" href="mono.css?v=12">
+<link rel="stylesheet" href="solutions.css?v=13">
 </head>
 <body class="atlas studying">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -98,8 +111,8 @@
 <div id="extras-list" class="float" hidden>
 <a href="formulas.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Исходный конспект <small>PDF</small></a>
 <a href="atlas.pdf?v=9" target="_blank" rel="noopener"><svg class="ico"><use href="#map"/></svg>Лист А0 <small>PDF</small></a>
-<a href="worked.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Список преподавателя <small>PDF</small></a>
-<a href="solutions.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#doc"/></svg>Разборы задач <small>PDF</small></a>
+<a href="#bank"><svg class="ico"><use href="#doc"/></svg>Разборы задач</a>
+<a href="#bank/mine"><svg class="ico"><use href="#folder"/></svg>Мои задачи</a>
 <hr>
 <a href="notebook.html"><svg class="ico"><use href="#folder"/></svg>Личные материалы</a>
 </div></div>
@@ -148,10 +161,11 @@
    </div>
    <article id="bk-result">
     <div id="bk-head"></div>
-    <div id="bk-drawing" hidden><div id="bk-views" hidden></div><div class="bk-figure"><canvas id="bk-cut" hidden aria-label="Сечение области интегрирования"></canvas><canvas id="bk-plot" aria-label="Интерактивный чертёж к решению"></canvas><button class="bk-secondary" id="bk-to-plot">Открыть в редакторе 3D</button></div>
+    <div id="bk-pair"><div id="bk-plane"></div><div id="bk-drawing" hidden><div id="bk-space"></div><div id="bk-views" hidden></div><div class="bk-figure"><canvas id="bk-cut" hidden aria-label="Сечение области интегрирования"></canvas><canvas id="bk-plot" aria-label="Интерактивный чертёж к решению"></canvas><button class="bk-secondary" id="bk-to-plot">Открыть в редакторе 3D</button></div>
      <div id="bk-controls" hidden><div class="bk-axis"><label for="bk-x"></label><input id="bk-x" type="range" min="0" max="1000" value="480"></div>
      <div class="bk-axis"><label for="bk-y"></label><input id="bk-y" type="range" min="0" max="1000" value="425"></div>
      <div id="bk-bounds"></div></div></div>
+    </div>
     <div id="bk-steps"></div>
     <div id="bk-similar"></div>
    </article>
