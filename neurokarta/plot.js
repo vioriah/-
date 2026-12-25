@@ -11,8 +11,19 @@ window.PlotView=(canvas,get,save)=>{
  }
  const font=size=>'500 '+size+'px "Atlas Mono","DejaVu Sans Mono",monospace';
  const text=(s,x,y,col='#514384',size=12)=>{g.font=font(size);g.fillStyle=col;g.fillText(s,x,y)};
- // Use a contrasting stroke on honey, without changing saved or user-picked colors.
+ // Keep standalone curves, arrows and points readable on the cream background.
  const ink=({color,customColor})=>!customColor&&color==='#f6d781'?'#514384':color;
+ // Use the lit face colour, including custom colours. The area spanned by
+ // its projected diagonals shrinks at a grazing angle or on zooming out.
+ function meshTone(rgb,[a,b,c,d]){
+  const ux=c[0]-a[0],uy=c[1]-a[1],vx=d[0]-b[0],vy=d[1]-b[1];
+  const size=Math.abs(ux*vy-uy*vx)/(Math.sqrt(ux*ux+uy*uy+vx*vx+vy*vy)||1);
+  const detail=.2+.8*size/(size+2.6);
+  const grey=.213*rgb[0]+.715*rgb[1]+.072*rgb[2];
+  const depth=(.34+.13*(1-grey/255))*detail;
+  const tone=rgb.map(v=>Math.round((v+(grey-v)*.34*detail)*(1-depth)));
+  return 'rgb('+tone.join(',')+')'
+ }
  function paint(){
   raf=0;
   if(!canvas.clientWidth||!canvas.clientHeight)return;
@@ -72,9 +83,9 @@ window.PlotView=(canvas,get,save)=>{
   for(const drawing of drawings){
    const {geo,color}=drawing;
    if(!geo)continue;
-   const stroke=ink(drawing),honey=stroke!==color;
+   const honey=color.toLowerCase()==='#f6d781';
    if(geo.flat.length){
-    g.fillStyle=color;g.globalAlpha=honey?.75:.24;g.beginPath();
+    g.fillStyle=color;g.globalAlpha=ink(drawing)!==color?.75:.24;g.beginPath();
     for(const [x,y,h] of geo.flat){
      if(!tilted){
       const p=project([x-h/2,y+h/2]);g.rect(p[0],p[1],scale*h+.32,scale*h+.32)
@@ -95,15 +106,16 @@ window.PlotView=(canvas,get,save)=>{
     const l=Math.hypot(nx,ny,nz)||1,light=Math.abs((-.31*nx-.52*ny+.79*nz)/l);
     const shade=honey?.02+.34*light:.12+.57*light;
     const rgb=base.map(v=>Math.min(255,Math.round(v+(255-v)*shade)));
-    faces.push({pts,d:pts.reduce((s,p)=>s+p[2],0),fill:'rgb('+rgb.join(',')+')',color:stroke,honey})
+    const fill='rgb('+rgb.join(',')+')';
+    faces.push({pts,d:pts.reduce((s,p)=>s+p[2],0),fill,edge:state.mesh?meshTone(rgb,pts):fill})
    }
   }
   faces.sort((a,b)=>a.d-b.d);
-  for(const {pts,fill,color,honey} of faces){
+  for(const {pts,fill,edge} of faces){
    g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
    for(let j=1;j<4;j++)g.lineTo(pts[j][0],pts[j][1]);g.closePath();
    g.fillStyle=fill;g.globalAlpha=state.opacity;g.fill();
-   g.strokeStyle=state.mesh?color:fill;g.globalAlpha=state.mesh?(honey?.55:.47)*state.opacity:state.opacity;g.lineWidth=state.mesh?.77:1.05;g.stroke()
+   g.strokeStyle=edge;g.lineWidth=state.mesh?.88:1.05;g.stroke()
   }
   g.globalAlpha=1;
   for(const drawing of drawings){

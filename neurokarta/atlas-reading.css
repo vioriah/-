@@ -8,6 +8,7 @@
 .read-scale button,.read-switch button{padding:6px 16px;border-radius:5px}
 #read-tools .read-scale button[aria-pressed=true],.read-switch button[aria-pressed=true]{color:var(--ink);background:var(--honey);box-shadow:0 0 0 1px var(--honey)}
 .read-actions{gap:clamp(12px,2vw,36px)}
+.read-short-name{display:none}
 .read-actions button{gap:8px}
 #read-tools .read-actions button[aria-pressed=true],#read-tools button:hover,.read-switch button:hover{color:var(--cobalt)}
 #read-tools .ico{width:18px;height:18px}
@@ -85,7 +86,15 @@
 .read-transition .read-small{white-space:normal}
 #read-draft{font:inherit;display:block;background:white;padding:10px;border:1px solid #a59983;border-radius:6px;resize:vertical;width:100%;color:var(--ink)}
 #read-info small{display:block;color:var(--grey);font-size:.86rem;margin-top:8px}
-#read-info .read-step{font-size:.92rem;padding-left:10px;border-left:2px solid var(--honey)}
+.read-relation{padding:11px 0 12px;border-top:1px solid var(--thin);color:var(--grey);font-size:.88rem;line-height:1.4;letter-spacing:-.02em}
+.read-relation>div span{color:var(--violet);font-weight:bold}
+.read-edit{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;min-height:36px;padding:7px 11px;background:var(--link-tint);border-radius:5px;font-size:.94rem;font-weight:600;color:var(--ink);text-align:left;overflow-wrap:anywhere;white-space:normal}
+.read-edit .ico{width:15px;height:15px;flex:none}
+.read-edit:hover,.read-edit:focus-visible{outline:1px solid var(--violet);outline-offset:1px}
+#link-editor{position:absolute;z-index:6;display:flex;align-items:center;gap:4px;padding:5px;width:min(370px,calc(100% - 16px));background:var(--link-tint);border-radius:8px;box-shadow:0 2px 18px #101b3033;outline:1px solid var(--violet)}
+#link-editor textarea{flex:1;min-width:0;resize:none;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:1rem;padding:4px 6px;line-height:1.25;field-sizing:content;max-height:7.5em}
+#link-editor button{width:32px;height:34px;background:#ffffffb8;color:var(--ink);font-size:1.2rem;border-radius:5px}
+#link-editor button:hover{background:white}
 #atlas-regions{display:none}
 #board.overview:not(.building) #atlas-regions{display:block;position:absolute;inset:0;pointer-events:none}
 #atlas-regions button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;background:var(--wash);font-size:.9rem;color:var(--ink);border:1px solid var(--violet);border-radius:5px;box-shadow:0 2px 7px #33214f21;font-weight:650;padding:5px 10px}
@@ -102,8 +111,11 @@
  #board.overview.regions-off #world{opacity:1}
 }
 #board.building .vertex.mine .rim{stroke:var(--ochre);stroke-width:8;fill:var(--honey)}
-#board.building .wire.mine{stroke-width:6;opacity:1}
-#board.building .annotation.mine rect{fill:#ffe697}
+#board.building .wire.mine{stroke-width:4;opacity:1}
+#board.building .annotation.mine{display:none}
+#board.building .link-caption{cursor:text}
+#board.building .link-caption:hover rect,#board.building .link-caption:focus-visible rect{stroke:var(--ink);stroke-width:2}
+#board.building:not(.isolated) #world>:is(.wire,.annotation,.vertex):not(.mine,.lit,:hover){opacity:.55}
 #board.isolated #world>:is(.wire,.annotation,.vertex):not(.mine):not(:hover){opacity:.065}
 #board.isolated #miniholder{display:none}
 #board:not(.building) .annotation.selected rect{stroke:currentColor;stroke-width:2;fill:#ffe7a8}
@@ -161,6 +173,8 @@
  #atlas-regions button{padding:2px 5px;font-size:.765rem}
 }
 @media(max-width:450px){
+ .read-scheme-name{display:none}
+ .read-short-name{display:inline}
  #read-tools .read-actions #read-experiment .ico{display:none}
  #read-tools .read-actions{gap:9px}
  #atlas-regions button:nth-child(3){margin-top:-6px}

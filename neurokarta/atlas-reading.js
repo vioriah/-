@@ -12,7 +12,7 @@ const space=document.createElement('div');
 space.id='read-map';board.before(space);
 space.innerHTML='<div id="read-tools"><div class="read-scale" role="group" aria-label="Подробность карты">'+
  '<button id="read-plan">Общий план</button><button id="read-sheet">Лист А0</button></div>'+
- '<div class="read-actions"><button id="read-build">'+icon('map')+'Моя схема <span id="read-count">0</span></button>'+
+ '<div class="read-actions"><button id="read-build" aria-label="Схема связей" title="Схема связей">'+icon('map')+'<span class="read-scheme-name">Схема связей</span><span class="read-short-name">Связи</span><span id="read-count">0</span></button>'+
  '<button id="read-experiment" title="Опыт с параболой" aria-label="Опыт с параболой"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 Q12 37 21 3 M12 7L6 12M12 7l6 5"/><circle cx="12" cy="7" r="2"/></svg>Опыт с параболой</button>'+
  '<button id="read-print" aria-label="Печать новой карты А0" title="Печать новой карты А0">'+icon('doc')+'<span>Печать А0</span></button></div></div>'+
  '<div id="read-layout"><div id="read-overview" aria-label="Схема трёх теорем"></div>'+
@@ -28,7 +28,7 @@ const readButton=(key,label,style='')=>'<button class="read-small '+style+'" dat
 const sourceButton=key=>'<button class="read-small" data-materials="'+key+'">Задачи и рисунки</button>';
 const saveButton=keys=>{
  const all=keys.every(id=>saved.has(id));
- return '<button class="read-small" data-save="'+keys.join(' ')+'" aria-pressed="'+all+'">'+(all?'Убрать из моей схемы':'В мою схему')+'</button>'
+ return '<button class="read-small" data-save="'+keys.join(' ')+'" aria-pressed="'+all+'">'+(all?'Убрать из схемы':'Добавить в схему')+'</button>'
 };
 function bar(){
  $('read-plan').setAttribute('aria-pressed',level==='plan');
@@ -143,6 +143,9 @@ function mathNode(id){
 function inspect(key,center=false){
  if(panel==='build'){
   if(!key)return true;
+  if(key[0]===':'&&$('link-label-'+key.slice(1))){
+   AtlasCaptions.open(+key.slice(1));return true
+  }
   const ids=key[0]===':'?[edges[+key.slice(1)].a,edges[+key.slice(1)].b]:[key];
   toggle(ids);buildPanel();return true
  }
@@ -174,6 +177,7 @@ function highlight(){
   $('wire'+i).classList.toggle('mine',yes);
   paper.querySelector('.annotation[data-e="'+i+'"]').classList.toggle('mine',yes)
  }
+ AtlasCaptions.render();
  $('read-count').textContent=saved.size
 }
 function toggle(ids){
@@ -181,30 +185,39 @@ function toggle(ids){
  for(const k of ids)removing?saved.delete(k):saved.add(k);
  if(!saved.size)diagram=false;highlight()
 }
+function relationRow(e){
+ const i=edges.indexOf(e);
+ return '<div class="read-relation"><div>'+byKey(e.a)+' <span aria-hidden="true">→</span> '+byKey(e.b)+'</div>'+
+  '<button class="read-edit" data-caption="'+i+'" style="--link-tint:'+AtlasCaptions.tint(i)+'" title="Изменить подпись">'+
+  '<span id="link-text-'+i+'">'+esc(AtlasCaptions.caption(i))+'</span>'+
+  '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4"/></svg></button></div>'
+}
 function buildPanel(removed=null){
  const joins=selectedEdges();
  const chosen=[...saved].map(id=>'<div class="chosen-node"><button data-center="'+id+'">'+byKey(id)+'</button><button title="Убрать из схемы" aria-label="Убрать '+byKey(id)+'" data-remove="'+id+'">×</button></div>').join('');
- showPanel('build','<div class="read-kicker read-build-heading">Моя схема<button type="button" id="read-clear"></button></div><h3>Что связывает выбранные узлы?</h3>'+
- '<p>Отмечайте понятия прямо на листе. Нажмите на стрелку, чтобы взять сразу оба конца. В схему попадут все прямые связи между вашими узлами.</p>'+
+ showPanel('build','<div class="read-kicker read-build-heading">Схема связей<button type="button" id="read-clear"></button></div><h3>Как связаны понятия?</h3>'+
+ '<p>Выберите узлы или стрелку между ними. Нажмите на цветную подпись, чтобы изменить текст.</p>'+
  (!saved.size?'<p class="read-condition">Для начала найдите два входа в одну теорему. Какие величины совпадут?</p>':'')+
  '<div class="read-starters">'+laws.map((q,i)=>'<button class="read-small" data-starter="'+i+'">'+q.name+'</button>').join('')+'</div>'+
  '<h4>Узлы · '+saved.size+' &nbsp; Связи · '+joins.length+'</h4>'+
- (saved.size?'<div class="read-buttons"><button class="read-small read-blue" data-isolate>'+(diagram?'Вернуть весь лист':'Оставить выбранное')+'</button><button class="read-small" data-export>Скачать схему</button></div>'+chosen:'')+
- (joins.length?'<h4>Прочитайте стрелки</h4>'+joins.map(e=>'<p class="read-step"><b>'+byKey(e.a)+'</b> · '+esc(e.txt.join(' '))+' · <b>'+byKey(e.b)+'</b></p>').join(''):saved.size>1?'<p>Между этими узлами пока нет прямых стрелок. Найдите промежуточный шаг.</p>':'')+
- '<label for="read-draft">Какое условие меняет решение?</label><textarea id="read-draft" rows="3" maxlength="3000" placeholder="Сформулируйте своими словами"></textarea><small>Схема и запись хранятся до перезагрузки страницы.</small>');
+ (saved.size?'<div class="read-buttons"><button class="read-small read-blue" data-isolate>'+(diagram?'Вернуть весь лист':'Оставить выбранное')+'</button><button class="read-small" data-export>Скачать схему</button></div>':'')+
+ (joins.length?joins.map(relationRow).join(''):saved.size>1?'<p>Между этими узлами пока нет прямых стрелок. Найдите промежуточный шаг.</p>':'')+
+ (saved.size?'<h4>Узлы схемы</h4>'+chosen:'')+
+ '<label for="read-draft">Какое условие меняет решение?</label><textarea id="read-draft" rows="3" maxlength="3000" placeholder="Сформулируйте своими словами"></textarea><small>Схема, подписи и заметка сохраняются до перезагрузки страницы. Чтобы оставить копию, скачайте схему.</small>');
  const clear=$('read-clear');
  function updateClear(){
-  clear.hidden=!removed&&!saved.size&&!writing;
+  clear.hidden=!removed&&!saved.size&&!writing&&!AtlasCaptions.changed;
   clear.textContent=removed?'отменить':'удалить все';
-  clear.title=removed?'Вернуть схему и заметку':'Очистить схему и заметку';
+  clear.title=removed?'Вернуть схему, подписи и заметку':'Очистить схему, подписи и заметку';
  }
  clear.onclick=()=>{
   if(removed){
    removed.keys.forEach(id=>saved.add(id));
+   AtlasCaptions.restore(removed.captions);
    writing=removed.writing;diagram=removed.diagram;
    buildPanel()
   }else{
-   const previous={keys:[...saved],writing,diagram};
+   const previous={keys:[...saved],writing,diagram,captions:AtlasCaptions.clear()};
    saved.clear();writing='';diagram=false;
    buildPanel(previous)
   }
@@ -238,7 +251,7 @@ function download(){
  for(const i of keep){const r=$('wire'+i).getBBox();boxes.push([r.x,r.y,r.x+r.width,r.y+r.height])}
  const x=Math.min(...boxes.map(a=>a[0]))-42,y=Math.min(...boxes.map(a=>a[1]))-50,width=Math.max(580,Math.max(...boxes.map(a=>a[2]))-x+45),height=Math.max(...boxes.map(a=>a[3]))-y+45;
  for(const v of [...w.children]){
-  if(v.dataset.key?saved.has(v.dataset.key):v.dataset.e!=null&&keep.has(+v.dataset.e)&&!v.classList.contains('edge-hit'))continue;
+  if(v.dataset.key?saved.has(v.dataset.key):v.dataset.e!=null&&keep.has(+v.dataset.e)&&v.matches('.wire,.link-band,.link-caption'))continue;
   v.remove()
  }
  w.removeAttribute('transform');
@@ -251,9 +264,9 @@ function download(){
  root.insertAdjacentHTML('afterbegin','<style>text{font-family:monospace}.annotation rect{fill:#fff9df}.wire,.rim{fill:none}.wire{stroke-linecap:butt}.rim{stroke:none}</style><rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+(height+lines.length*30)+'" fill="#fff9df"/>');
  lines.forEach((s,i)=>{const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',x+28);t.setAttribute('y',y+height+30*i);t.setAttribute('font-size','19');t.textContent=s;root.append(t)});
  root.setAttribute('viewBox',[x,y,width,height+lines.length*30].join(' '));
- root.setAttribute('aria-label','Моя схема по матанализу');
+ root.setAttribute('aria-label','Схема связей по матанализу');
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)],{type:'image/svg+xml;charset=utf-8'}));
- a.href=url;a.download='Моя схема.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ a.href=url;a.download='Схема связей.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 const areas=[
  ['Поля',1430,705,'U part grad nabla F div rot'],['Рост',4550,445,'e angle der max zero min'],
@@ -275,6 +288,7 @@ names.onclick=()=>{
 board.append(names);
 labels.innerHTML=areas.map(([name],i)=>'<button data-region="'+i+'">'+name+'</button>').join('');
 function layout(x,y,k,width,height){
+ AtlasCaptions.position();
  if(!board.classList.contains('overview'))return;
  [...labels.children].forEach((el,i)=>{
   const [,cx,cy]=areas[i];
@@ -289,7 +303,7 @@ function savedButton(b){
  const keys=b.dataset.save.split(' ');
  toggle(keys);
  const all=keys.every(k=>saved.has(k));
- b.textContent=all?'Убрать из моей схемы':'В мою схему';b.setAttribute('aria-pressed',all)
+ b.textContent=all?'Убрать из схемы':'Добавить в схему';b.setAttribute('aria-pressed',all)
 }
 function revealInfo(){
  if(innerWidth<=860&&level==='plan')$('read-layout').scrollTop=plan.offsetHeight
@@ -321,6 +335,7 @@ space.addEventListener('click',event=>{
   const keys=laws[+d.starter].nodes;keys.forEach(k=>saved.add(k));
   buildPanel();CourseAtlas.frame(keys);return
  }
+ if(d.caption!=null){AtlasCaptions.open(+d.caption,b);return}
  if(d.remove){toggle([d.remove]);buildPanel();return}
  if(d.center){CourseAtlas.frame([d.center]);return}
  if(d.isolate!=null){diagram=!diagram;buildPanel();CourseAtlas.frame([...saved]);return}
