@@ -242,6 +242,7 @@ function clearRoute(){
  $('route-bar')?.remove()
 }
 function route(ids){
+ window.MapLab?.reveal();
  clearSelect();press('');
  const steps=Array.from(new Set(ids.filter(id=>byId.has(id))));
  if(!steps.length)return;
@@ -286,6 +287,7 @@ function artImage(n){
 }
 function choose(key,fly=false){
  if(!key){clearSelect();return}
+ window.MapLab?.reveal();
  const isEdge=key[0]===':',n=isEdge?edges[+key.slice(1)]:byId.get(key);
  if(!n)return;
  clearSelect();active=key;mark(key);
@@ -409,7 +411,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.target.matches('input,textarea'))return;
  if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.code==='KeyK')){e.preventDefault();startFind();return}
- if(e.ctrlKey||e.metaKey||e.altKey||document.body.matches('.studying,.bank-on,.studio'))return;
+ if(e.ctrlKey||e.metaKey||e.altKey||document.body.matches('.studying,.bank-on,.studio')||!board.clientWidth)return;
  if(e.key==='0')focus('all');
  if(e.key==='+'||e.key==='=')zoom(1.25);if(e.key==='-')zoom(.8);
  if(e.key.startsWith('Arrow')&&menu.hidden){
@@ -421,6 +423,7 @@ document.addEventListener('keydown',e=>{
 window.CourseAtlas={
  route,
  open(id){
+  if(id)window.MapLab?.reveal();
   clearRoute();
   resize();
   if(id&&byId.has(id))choose(id,true);

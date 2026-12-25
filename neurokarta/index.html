@@ -16,7 +16,7 @@
 <script src="atlas-data.js?v=12" defer></script>
 <script src="diagrams.js?v=9" defer></script>
 <script src="synthesis.js?v=f1857625" defer></script>
-<script src="atlas.js?v=15" defer></script>
+<script src="atlas.js?v=17" defer></script>
 <script src="katex/katex.min.js" defer></script>
 <script src="tables.js" defer></script>
 <script src="imports.js" defer></script>
@@ -75,6 +75,10 @@
 <link rel="stylesheet" href="solutions.css?v=13">
 <link rel="stylesheet" href="honey.css?v=15">
 <link rel="stylesheet" href="inquiries.css?v=16">
+<link rel="stylesheet" href="map-lab.css?v=17">
+<script src="map-cases.js?v=17" defer></script>
+<script src="map-drawing.js?v=17" defer></script>
+<script src="map-lab.js?v=17" defer></script>
 </head>
 <body class="atlas studying">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -102,7 +106,7 @@
 <h1>Интегралы и теория поля</h1>
 <nav class="modes" aria-label="Режим просмотра">
  <button id="study-mode" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/><path d="M8 17h8a2.5 2.5 0 0 0 0-5H8a2.5 2.5 0 0 1 0-5h8"/></svg>Суть курса</button>
- <button id="sheet-mode" aria-pressed="false"><svg class="ico"><use href="#map"/></svg>Карта А0</button>
+ <button id="sheet-mode" aria-pressed="false"><svg class="ico"><use href="#map"/></svg>Карта</button>
  <button id="lab-mode" aria-label="3D" title="Самостоятельный редактор 3D" aria-controls="editor" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5m-10 5v10"/></svg>3D</button>
  <button id="bank-mode" aria-pressed="false" aria-label="Банк задач"><svg class="ico"><use href="#stack"/></svg><span>Банк<span> задач</span></span></button>
 </nav>
@@ -202,7 +206,7 @@
  <button id="scale" aria-label="Масштаб 100 процентов" title="Установить 100 %">100%</button>
  <button id="more-zoom" class="square" aria-label="Увеличить" title="Увеличить (+)"><svg class="ico"><use href="#plus"/></svg></button>
  <span class="sep"></span>
- <button id="fit-all" class="square" data-view="all" aria-label="Показать весь лист А0" title="Весь лист А0 (0)"><svg class="ico"><use href="#fit"/></svg><span>Весь лист</span></button>
+ <button id="fit-all" class="square" data-view="all" aria-label="Показать всю карту" title="Вся карта (0)"><svg class="ico"><use href="#fit"/></svg><span>Весь лист</span></button>
  <button id="fullscreen" class="square" aria-label="На весь экран" title="На весь экран"><svg class="ico"><use href="#full"/></svg></button>
  </div>
  <aside id="choice" hidden class="float" aria-live="polite" aria-label="Выбранный объект">
