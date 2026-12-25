@@ -241,7 +241,7 @@ window.Sections=(()=>{
    const extent=solution.extent||config.extent;
    const geo=SolidSections.planarFaces(config)||LabMath.geometry(LabMath.compile(config.source),{dim:3,extent,params:s.params,resolution:43});
    const fitPoints=geo.vertices||geo.faces.map(face=>face[0]);
-   solidView={...GraphEditor.make([],extent),dim:3,drawings:[{color:'#168778',geo}],mesh:false,grid:$('cut-grid').getAttribute('aria-pressed')==='true',opacity:.27,fitPoints};
+   solidView={...GraphEditor.make([],extent),dim:3,drawings:[{color:'#f6d781',geo}],mesh:false,grid:$('cut-grid').getAttribute('aria-pressed')==='true',opacity:.27,fitPoints};
    modelKey=key
   }
   Object.assign(solidView,{zoom:1,panX:0,panY:0,pitch:.47,yaw:mode==='cyl'||mode==='sph'?.38-(active.min+.39*(active.max-active.min)):mode[0]==='y'?.88:.56});

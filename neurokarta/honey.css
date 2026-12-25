@@ -1,0 +1,149 @@
+/* «Мёд». Общие цвета интерфейса, чертежей и справочника. */
+:root {
+  --cobalt: #214eeb;
+  --pressed: #1539b6;
+  --graphite: #101b30;
+  --ink: var(--graphite);
+  --violet: #514384;
+  --clay: #bc4c19;
+  --ochre: #896319;
+  --honey: #f6d781;
+  --cream: #fff9df;
+  --wash: #fffdf7;
+  --hairline: #ded5c3;
+  --slate: var(--violet);
+  --tint: var(--cream);
+  --paper-blue: var(--cream);
+  --mark: var(--violet);
+  --bg: var(--wash);
+  --canvas: var(--cream);
+  --rule: var(--hairline);
+}
+body.atlas {
+  --rule: var(--hairline);
+  --muted: var(--violet);
+  --bg: var(--wash);
+  --canvas: var(--cream);
+  background: var(--wash);
+}
+.atlas .bar, .atlas #shortcuts, #lesson-scroll, #bank-content, .hb-panel,
+.atlas #finder.search-open { background-color: var(--wash) }
+.bar .modes button:not([aria-pressed=true]):not(:hover),
+#camera-search, .bar .query, .hb-top .hb-close { color: var(--violet) }
+.bar .reference { background: var(--violet); color: white }
+.bar .reference:is(:hover,[aria-expanded=true]) { background: var(--cobalt); color: white }
+.bar .query { background-color: white }
+.bar .query:not(:focus-within), .float, .bk-search:not(:focus-within) { border-color: var(--rule) }
+.atlas .float, .hb-section table { background-color: white }
+body.atlas ::selection, body:not(.atlas) ::selection { background: var(--honey); color: var(--graphite) }
+#lesson-scroll, #bank-content, .hb-scroll, #workbench #tools { scrollbar-color: #b6a88a transparent }
+
+/* Суть курса */
+#steps button[aria-current=false]:not(.done):not(:hover) { color: var(--violet) }
+#steps button[aria-current=false] span { background: var(--cream); border-color: var(--rule) }
+#steps button:not(.done)[aria-current=false] span { color: var(--violet) }
+#steps button+button::before, .tag::after { background: var(--rule) }
+#lesson .question p { color: #32405a }
+.punctuation { color: var(--clay) }
+#lesson .calculus h3, .calculus .tag { color: var(--violet) }
+.calculus .row:last-child .tag { color: var(--cobalt) }
+#chapter .objects, #chapter .plate, .objects button+button, .demonstration,
+.course-foot button:not(.continue), .course-foot #course-limits,
+.together button, .experiments button:not([aria-pressed=true]) { border-color: var(--rule) }
+.objects button:not([aria-pressed=true]) :is(svg,i) { color: var(--violet) }
+#chapter[data-stage="3"] .objects button:first-child { --accent: var(--violet) }
+#chapter[data-stage="3"] .objects button:nth-child(2) { --accent: var(--cobalt) }
+#chapter[data-stage="3"] .objects button:nth-child(3) { --accent: var(--clay) }
+#chapter[data-stage="3"] .objects button[aria-pressed=true] { color: white }
+#chapter .demonstration {
+  background-color: var(--cream);
+  background-image: linear-gradient(#51438415 1px, transparent 1px),
+    linear-gradient(90deg, #51438415 1px, transparent 1px);
+}
+.readout output { color: var(--graphite); background: var(--honey); border-color: var(--honey) }
+#chapter .experiments button[aria-pressed=true] {
+  color: white; background-color: var(--cobalt); border-color: var(--cobalt)
+}
+.course-foot #course-limits:hover { background: var(--cream); color: var(--pressed) }
+
+/* Карта и маршруты */
+#board { background: var(--cream) }
+#board::before { background-image: radial-gradient(#51438438 1px,transparent 1px) }
+#scene .annotation rect { fill: var(--cream) }
+#scene .vertex:not(.law) .shell { fill: var(--wash) }
+#scene .vertex.summary .shell { fill: var(--honey); stroke: var(--violet) }
+#route-bar strong { color: var(--violet) }
+#route-bar nav button:is(:hover,:focus-visible), #zooms .active {
+  background: var(--cream); color: var(--pressed)
+}
+
+/* Редактор графиков и задачи с карты */
+#workbench #tools, #workbench #tools .tool-line, #workbench #problem-body,
+#workbench #choices, #workbench #problems, #workbench .dialog-head { background-color: var(--wash) }
+#workbench #tools summary, #workbench .math-lines code { color: var(--violet) }
+#workbench #stage, .cut-canvas, #workbench .math-lines code,
+#workbench #stage button[aria-pressed=true], #workbench .filter-line > :not(input),
+#workbench #guide .jump-to-cut, #workbench #integrals .int-line { background-color: var(--cream) }
+#workbench #tools .expr textarea:not(:focus), #workbench select, #workbench input[type=number],
+#workbench #density:not(:focus), #workbench #practice-form input:not(:focus),
+#workbench details.approach, #graph-modes, #graph-zoom { border-color: var(--rule) }
+#workbench #tools .tool-line button:nth-child(-n+2) {
+  color: var(--violet); background-color: var(--cream); box-shadow: inset 0 0 0 1px var(--rule)
+}
+#workbench #tools .tool-line button:nth-child(-n+2):hover, #workbench #presets button:hover,
+#workbench #integrals .current, #workbench #integrals .int-line:hover, #workbench #compare:hover,
+#workbench #guide .jump-to-cut:hover { background: var(--honey); color: var(--graphite) }
+#workbench #tools .expr textarea:not(:focus):hover { background: var(--cream) }
+#workbench #integrals .current::before { background: var(--clay) }
+#workbench #stage button[aria-pressed=true], #workbench #result .numeric-result,
+#workbench #guide .jump-to-cut { color: var(--cobalt) }
+#workbench #stage #animate-cut { color: white; background: var(--cobalt) }
+#workbench #stage #animate-cut:hover { background: var(--pressed) }
+#plot-note { background: var(--cream); color: var(--violet) }
+#readout { background: var(--cream); color: var(--clay) }
+#bench-nav, #workbench .lab-toggle, #bank .dir-tabs, #bank .dir-variants { background: var(--cream) }
+#bench-nav button[aria-pressed=true], #bank .dir-tabs button[aria-pressed=true],
+#workbench #stage .lab-toggle button[aria-pressed=true] { box-shadow: 0 0 0 1px var(--rule) }
+
+/* Банк задач, разборы и собственные задачи */
+#bank .bk-heading, #bk-preview, #bank #bk-upload, #bank #bk-symbols button,
+#bank #bk-sources small, #bk-examples .bk-demo, #bank #bk-to-plot { background-color: var(--cream) }
+#bank #bk-upload, #bank .bk-secondary, #bank #bk-drawing, #bk-examples .bk-demo,
+#bank .dir-number:not(.is-solved), #bank :is(textarea,select,input:not(#bk-find)):not(:focus) {
+  border-color: var(--rule)
+}
+#bank #bk-find { background-color: transparent }
+#bank #bk-sources small, #bank .bk-entry .bk-meta, #bank #bk-symbols button,
+#bank #bk-upload, #bank .dir-tabs button:not([aria-pressed=true]) { color: var(--violet) }
+#bank .bk-secondary:not(:hover) { background: white; color: var(--violet); box-shadow: inset 0 0 0 1px var(--rule) }
+#bank #bk-sources button[aria-pressed=true] small, #bank .sl-variants button[aria-pressed=true],
+#prompt .sl-variants button[aria-pressed=true], .bk-step>b {
+  background: var(--honey); border-color: var(--honey); color: var(--graphite)
+}
+#bank #bk-list .bk-entry:nth-child(odd) { background: var(--cream) }
+#bank #bk-list .bk-entry:nth-child(even) { background: white }
+#bank .bk-entry .bk-kind.solved { color: var(--clay); font-weight: 600 }
+#bank #bk-list .bk-row-link:is(:hover,:focus-visible), #bank #bk-symbols button:hover {
+  color: var(--pressed); background: #ffefb8
+}
+#bank .dir-exam { --paper: #edf3ff; --pen: var(--pressed); --stripe: var(--cobalt) }
+#bank .dir-exam[data-exam="2"] { --paper: var(--cream); --pen: var(--ochre); --stripe: var(--honey) }
+#bank .dir-exam[data-exam="3"] { --paper: #f1edf9; --pen: var(--violet); --stripe: var(--violet) }
+#bank .sl-toggle[aria-expanded=true], #prompt .sl-toggle[aria-expanded=true] { border-color: var(--rule) }
+#bank .sl-toggle[aria-expanded=true]:hover, #prompt .sl-toggle[aria-expanded=true]:hover {
+  color: var(--graphite); background: var(--honey)
+}
+.sl-check { border-color: var(--violet) }
+.sl-figure figcaption, #bk-space { background: var(--wash) }
+
+/* Справочник доступен со всех страниц. */
+.hb-panel { --hb-line: var(--rule); --hb-tint: var(--cobalt); --hb-ink: var(--graphite) }
+.hb-section th, .hb-nav button:not([aria-pressed=true]), .hb-close:hover {
+  background: var(--cream); color: var(--violet)
+}
+.hb-nav button:not([aria-pressed=true]):hover, .hb-section .hb-add:hover {
+  background: var(--honey); color: var(--graphite)
+}
+.hb-section td+td { color: var(--pressed) }
+.hb-shape, .hb-section h3, .hb-tip { color: var(--violet) }
+.hb-panel button:focus-visible, .hb-scroll:focus-visible { outline-color: var(--cobalt) }

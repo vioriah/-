@@ -39,7 +39,7 @@ window.BankDrawing=(viewer,display)=>{
    if(!model.parts.length||model.clipped)throw Error();
    if(solid){
     const geo=SolidSections.planarFaces(config)||LabMath.geometry(region,{params,extent,dim:3,resolution:43});
-    section={...GraphEditor.make([source],extent),params,dim:3,mesh:false,opacity:.25,fitPoints:geo.vertices||geo.faces.map(f=>f[0]),drawings:[{color:'#0e8375',geo}]};
+    section={...GraphEditor.make([source],extent),params,dim:3,mesh:false,opacity:.25,fitPoints:geo.vertices||geo.faces.map(f=>f[0]),drawings:[{color:'#f6d781',geo}]};
    }
    sol=model;
   }

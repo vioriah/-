@@ -3,7 +3,7 @@ window.PlaneDrawing=(canvas,onPick)=>{
  'use strict';
  const g=canvas.getContext('2d');
  const family=' "Atlas Mono","DejaVu Sans Mono",monospace';
- const tau=2*Math.PI,blue='#2466a0',rust='#c95017',teal='#08766b';
+ const tau=2*Math.PI,blue='#214eeb',rust='#bc4c19',outline='#514384';
  let last=null,model,transform,zoom=1,panX=0,panY=0,raf=0,grid=true,drag=null;
  const digits=n=>Number.isFinite(n)?String(+n.toFixed(3)).replace('.',',').replace('-','−'):'';
  const polar=(a,r)=>[r*Math.cos(a),r*Math.sin(a)];
@@ -43,7 +43,7 @@ window.PlaneDrawing=(canvas,onPick)=>{
   const {mode,solution,t,lines,part,trial}=last;
   const H=canvas.clientHeight,W=canvas.clientWidth,dpr=Math.min(2,window.devicePixelRatio||1),compact=H<290||W<480;
   if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
-  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#fbfdfd';g.fillRect(0,0,W,H);g.lineCap='round';g.lineJoin='round';
+  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#fff9df';g.fillRect(0,0,W,H);g.lineCap='round';g.lineJoin='round';
   const [l,r,b,u]=model.bbox,dx=Math.max(1e-8,r-l),dy=Math.max(1e-8,u-b);
   const scale=zoom*Math.min((W-(compact?91:175))/dx,(H-(compact?73:107))/dy);
   if(!(scale>0&&Number.isFinite(scale)))return;
@@ -62,7 +62,7 @@ window.PlaneDrawing=(canvas,onPick)=>{
    if(r<0||!(Number.isFinite(r+lo+hi)))return;
    g.beginPath();g.setLineDash(d);g.arc(X,Y,r*scale,-lo,-hi,true);g.lineWidth=w;g.strokeStyle=col;g.stroke();g.setLineDash([])
   }
-  const text=(s,x,y,col='#61788a',font='13px'+family,align='center')=>{
+  const text=(s,x,y,col=outline,font='13px'+family,align='center')=>{
    g.font=font;g.textAlign=align;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)
   };
   function tag(str,x,y,col,side){
@@ -80,7 +80,7 @@ window.PlaneDrawing=(canvas,onPick)=>{
   const unit=(compact?38:57)/scale,magnitude=10**Math.floor(Math.log10(unit)),step=[1,2,2.5,5,10].map(n=>n*magnitude).find(n=>n>=unit)||magnitude*10;
   const xl=Math.ceil(-X/(scale*step)),xh=Math.floor((W-X)/(scale*step)),yl=Math.ceil((Y-H)/(scale*step)),yh=Math.floor(Y/(scale*step));
   const outer=Math.max(...[[0,0],[0,H],[W,H],[W,0]].map(([x,y])=>Math.hypot(x-X,y-Y)))/scale;
-  const axis='#687f8e',pale='#e0e9ec',numfont=(compact?'12':'13')+'px'+family;
+  const axis='#51476f',pale='#dfd7bc',numfont=(compact?'12':'13')+'px'+family;
   if(grid){
    if(round){
     for(let i=1;i<=Math.min(200,outer/step);i++)arc(i*step,0,tau,pale,1);
@@ -93,16 +93,16 @@ window.PlaneDrawing=(canvas,onPick)=>{
   for(const shape of model.paths){
    const {a,b,cap,base}=shape;
    const poly=[...a,...cap,...b.slice().reverse(),...base].map(p);
-   path(poly,null,0,[],shape.part===part?'#bce5dfc9':'#e0f0eeaa');
-   for(const pts of [a,b])path(pts.map(p),teal,compact?1.85:2.35);
-   if(shape.part===solution.parts[0]||shape.part.lo!==solution.parts[solution.parts.indexOf(shape.part)-1]?.hi)path([b[0],...base,a[0]].map(p),teal,1.9);
-   if(shape.part===solution.parts.at(-1)||shape.part.hi!==solution.parts[solution.parts.indexOf(shape.part)+1]?.lo)path([a.at(-1),...cap,b.at(-1)].map(p),teal,1.9);
+   path(poly,null,0,[],shape.part===part?'#f6d781dd':'#f6d78160');
+   for(const pts of [a,b])path(pts.map(p),outline,compact?1.85:2.35);
+   if(shape.part===solution.parts[0]||shape.part.lo!==solution.parts[solution.parts.indexOf(shape.part)-1]?.hi)path([b[0],...base,a[0]].map(p),outline,1.9);
+   if(shape.part===solution.parts.at(-1)||shape.part.hi!==solution.parts[solution.parts.indexOf(shape.part)+1]?.lo)path([a.at(-1),...cap,b.at(-1)].map(p),outline,1.9);
   }
   line([0,Y],[W-10,Y],axis,1.1);line([X,H],[X,10],axis,1.1);
   path([[W-17,Y-3.5],[W-10,Y],[W-17,Y+3.5]],axis,1.5);
   path([[X-3.5,17],[X,10],[X+3.5,17]],axis,1.5);
   const labelFont='500 '+(compact?'16':'20')+'px'+family;
-  text('x',W-18,Y-15,'#264354',labelFont);text('y',X+15,16,'#264354',labelFont);
+  text('x',W-18,Y-15,'#101b30',labelFont);text('y',X+15,16,'#101b30',labelFont);
   if(grid){
    text('0',X-12,Y+14,axis,numfont);
    const tick=n=>String(+n.toPrecision(5)).replace('.',',').replace('-','−');
@@ -126,14 +126,14 @@ window.PlaneDrawing=(canvas,onPick)=>{
   if(solution.parts.length<15)for(const [i,section]of solution.parts.entries()){
    const n=section.lo;
    if(!round){
-    line(ref(n),ref(section.hi),section===part?blue:'#77a3ca',4);
+    line(ref(n),ref(section.hi),section===part?blue:'#769cf4',4);
     dot(ref(n),blue,3.7);dot(ref(section.hi),blue,3.7);
     if(i>0){
      const bands=solution.slice(n+(section.hi-n)*1e-5);
-     for(const [lo,hi]of bands)line(p(cart(mode,n,lo)),p(cart(mode,n,hi)),'#6589a3',1.25,[4,4])
+     for(const [lo,hi]of bands)line(p(cart(mode,n,lo)),p(cart(mode,n,hi)),'#8375ad',1.25,[4,4])
     }
-   }else if(i>0&&angle)line([X,Y],p(polar(n,outer)),'#a0b7c7',1.1,[5,5]);
-   else if(i>0)arc(n,0,tau,'#a0b7c7',1.1,[5,5])
+   }else if(i>0&&angle)line([X,Y],p(polar(n,outer)),'#9689b2',1.1,[5,5]);
+   else if(i>0)arc(n,0,tau,'#9689b2',1.1,[5,5])
   }
   if(angle){
    line([X,Y],p(polar(t,outer)),blue,1.45,[6,5]);

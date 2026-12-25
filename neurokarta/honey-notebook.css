@@ -1,0 +1,80 @@
+/* Personal map and assessment pages. Keep the map's per-subject marker colours. */
+:root {
+  --line:var(--rule); --panel:white; --paper:white;
+  --text:var(--graphite); --muted:var(--violet);
+  --quiet:var(--violet); --blue:var(--cobalt); --accent:var(--cobalt);
+  --tone:var(--violet); --marker:var(--honey); --rgb:81,67,132;
+}
+body:not(.atlas) :is(.topbar,.top-meta,.top-actions,.network-foot,.map-summary,.surface .panel-head),
+.methods-heading,.solver-bar {background-color:var(--wash);border-color:var(--rule)}
+.brand {color:var(--graphite)}
+body:not(.atlas) :is(.secondary,.icon-btn,.control-switch a,.panel-toggle,.layout-toggle) {
+  color:var(--violet); background-color:var(--cream); border-color:var(--rule);
+}
+body:not(.atlas) :is(.secondary,.icon-btn,.panel-toggle,.layout-toggle,.control-switch a):not(:disabled):hover,
+.workspace-bar .levels button:hover,.panel-close:hover {
+  color:var(--graphite); background:var(--honey); border-color:var(--honey);
+}
+body:not(.atlas) .levels button[aria-pressed=true],
+body:not(.atlas) :is(.panel-toggle[aria-expanded=true],.layout-toggle[aria-pressed=true],.study-graph-modes [aria-pressed=true]),
+#study-graph-btn[aria-expanded=true] {color:var(--graphite);background:var(--honey);border-color:var(--honey)}
+.panel-toggle svg,.panel-head svg {color:inherit}
+body:not(.atlas) :is(.quiet,.legend,.levels button),
+.eyebrow,.count,.signal-top,.signal-state,.meter-label,.relation .weight,.incoming,.ref,
+.connection-facts,.connection-sections,.formula-preview-kind,.section-nav summary,
+.methods-dialog :is(.method-initiative,.method-context),.method-index-summary p,
+.study-author-note,#practice-results-status {color:var(--violet)}
+body:not(.atlas) .quiet:hover,.layout-reset:hover {color:var(--pressed)}
+
+/* Leave the cluster-level label backgrounds transparent. */
+body:not(.atlas) .viewport {
+  background:radial-gradient(color-mix(in srgb,var(--violet) 22%,transparent) 1px,transparent 1px) center/20px 20px var(--cream);
+}
+.start-copy::before {background:radial-gradient(ellipse closest-side,var(--cream) 48%,transparent)}
+.start-art g {stroke:var(--violet)}
+.start-art path[fill="#eabc64"] {fill:var(--honey);stroke:var(--clay)}
+.start-art path[fill="#93bc9b"] {fill:var(--violet);stroke:var(--violet)}
+.start-art path[fill="#8ca9ce"] {fill:var(--wash);stroke:var(--cobalt)}
+.start-art circle[fill="#cd8870"] {fill:var(--clay);stroke:var(--clay)}
+.start-art circle[stroke-dasharray] {stroke:var(--clay)}
+.node,.node-glyph,.node.selected .node-glyph,.node.fired .node-glyph,
+.node .node-label,.node.domain-node .node-label,.node.context-node .node-label {color:var(--graphite)}
+.equation-label {color:var(--graphite);background:var(--cream)}
+.legend-axon,.legend-bundle,.meter span {background:var(--violet)}
+.meter {background:var(--cream)}
+.side-panel {scrollbar-color:var(--rule) var(--wash)}
+.filter:hover,.example:hover,.relation:hover,.filter[aria-pressed=true],.example.current {
+  color:var(--violet);background:var(--cream);border-color:var(--rule);
+}
+.filter[aria-pressed=true],.example.current {color:var(--pressed);border-color:var(--cobalt)}
+
+/* Materials, editors and practice. */
+dialog {color:var(--graphite);background:var(--wash);border-color:var(--rule)}
+dialog::backdrop {background:rgb(23 19 53 / 35%)}
+.edge-form input[type=checkbox],.control-feedback input,.attraction-control input[type=range] {accent-color:var(--cobalt)}
+select,.edge-form input:not([type=checkbox]),.edge-form textarea,.practice-field textarea,.search-field,
+.signal,.relation,.reading-figure,.reading-sources li,.formula-preview,.method-backlink {
+  background-color:white; border-color:var(--rule); color:var(--graphite);
+}
+dialog p,.concept-text,.exercise-prompt,.practice-work p,.reading-main p,.edge-form label,
+.practice-picker,.practice-field,.practice-option span,.connection-card strong,.practice-catalog-entry .practice-option,
+.card-statement,.method-result strong,#method-name {color:var(--graphite)}
+.rule,.exercise,.reading-definition,.connection-card,.course-item,.material-group,
+.relation-study,.collection-note,.math-summary,.reading-basis,.author-notice,.test-question,
+.course-toc,.method-block,.method-examples article,.control-setup,.solver-statement,
+.search-dialog .search-option,.practice-option {background:var(--cream);border-color:var(--rule)}
+.formula,.reading-formula,.map-task-link,.example-icon {background:var(--cream);color:var(--pressed);border-color:var(--rule)}
+.control-feedback h4,#control-status,.reading-definition p,.collection-note h4,.reading-flow li,
+.editor-exercise summary,.math-summary summary,.connection-endpoints,.practice-work summary,
+.relation-study summary,.exercise-title,.exercise-head,.exercise-peek {color:var(--violet)}
+.search-dialog mark,.search-dialog .search-option:hover,.practice-option:hover,.connection-card:hover,
+.method-backlink:hover,.map-task-link:hover,.exercise-peek:hover {background:var(--honey);color:var(--graphite)}
+.practice-work details,.editor-exercise,.transfer-result {border-color:var(--rule)}
+.collection-note {border-left-color:var(--honey)}
+.reading-figure a,.source-link,.article-link,.page-foot a,.layout-reset {color:var(--cobalt)}
+.reading-figure a:hover,.source-link:hover,.article-link:hover,.page-foot a:hover {color:var(--pressed)}
+.exercise-send {background:var(--cobalt);border-color:var(--cobalt);color:white}
+.exercise-send:hover:not(:disabled) {background:var(--pressed)}
+.danger,.editor-status,.search-dialog .search-spoiler {color:var(--clay)}
+.danger {background:white;border-color:var(--clay)}
+.danger:hover {background:var(--clay);color:white}

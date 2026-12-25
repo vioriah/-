@@ -3,7 +3,7 @@
 window.Slice3D=(()=>{
  'use strict';
  const {sin,cos,PI,hypot,abs,min,max}=Math;
- const blue='#25649c',orange='#cf561a',white='#ffffff';
+ const blue='#214eeb',orange='#bc4c19',white='#ffffff';
  const cache=new WeakMap();
  const good=Number.isFinite;
  const intervals=arr=>(arr||[]).filter(([a,b])=>good(a)&&good(b)&&a<=b);
@@ -126,7 +126,7 @@ window.Slice3D=(()=>{
    function marker(p,color,r){
     g.beginPath();g.arc(p[0],p[1],r,0,PI*2);g.fillStyle=color;g.fill();stroke(white,1.8)
    }
-   world(patches,true);g.fillStyle='rgba(72,145,220,.34)';g.fill('evenodd');
+   world(patches,true);g.fillStyle='rgba(33,78,235,.28)';g.fill('evenodd');
    if(state.mesh!==false){
     world(rulings);stroke(blue,1,.42)
    }

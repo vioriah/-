@@ -10,7 +10,9 @@ window.PlotView=(canvas,get,save)=>{
   for(const a of [angle-Math.PI/4,angle+Math.PI/4])drawLine(b,[b[0]-k*Math.cos(a),b[1]-k*Math.sin(a)],color,w)
  }
  const font=size=>'500 '+size+'px "Atlas Mono","DejaVu Sans Mono",monospace';
- const text=(s,x,y,col='#557083',size=12)=>{g.font=font(size);g.fillStyle=col;g.fillText(s,x,y)};
+ const text=(s,x,y,col='#514384',size=12)=>{g.font=font(size);g.fillStyle=col;g.fillText(s,x,y)};
+ // Use a contrasting stroke on honey, without changing saved or user-picked colors.
+ const ink=({color,customColor})=>!customColor&&color==='#f6d781'?'#514384':color;
  function paint(){
   raf=0;
   if(!canvas.clientWidth||!canvas.clientHeight)return;
@@ -19,7 +21,7 @@ window.PlotView=(canvas,get,save)=>{
   width=canvas.clientWidth;height=canvas.clientHeight;
   if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)}
   g.setTransform(dpr,0,0,dpr,0,0);
-  g.fillStyle='#fbfdfd';g.fillRect(0,0,width,height);g.lineJoin='round';g.lineCap='round';
+  g.fillStyle='#fff9df';g.fillRect(0,0,width,height);g.lineJoin='round';g.lineCap='round';
   scale=Math.min(width,height)*(tilted?.353:.432)/L*zoom;
   let cx=width*.5+panX,cy=height*.5+panY;
   const cs=Math.cos(yaw),sn=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -39,7 +41,7 @@ window.PlotView=(canvas,get,save)=>{
    }
   }
   const major=Math.pow(10,Math.floor(Math.log10(L*.62))),step=[.2,.5,1,2,5,10].map(x=>major*x).find(h=>h>=L/5.2)||major;
-  const axes=tilted?['x','y','z']:['x','y'],col=tilted?['#ba5031','#027965','#285f9c']:['#496575','#496575'];
+  const axes=tilted?['x','y','z']:['x','y'],col=tilted?['#bc4c19','#514384','#214eeb']:['#101b30','#101b30'];
   if(state.grid){
    const occupied=tilted?[]:[[cx-15,cy+15,12]];
    g.font=font(12);
@@ -48,7 +50,7 @@ window.PlotView=(canvas,get,save)=>{
     if(i===0)continue;
     for(let j=0;j<2;j++){
      const q=k=>project(j?[s,k]:[k,s]);
-     drawLine(q(-L),q(L),'#dfe9ec');
+     drawLine(q(-L),q(L),'#dfd7bc');
      if(!state.axes||tilted&&i%2!==0)continue;
      const p=q(0),value=+s.toPrecision(4),w=g.measureText(value).width;
      const x=p[0]+(j?-w/2:5),y=p[1]+(j?16:-4);
@@ -67,10 +69,12 @@ window.PlotView=(canvas,get,save)=>{
    if(!tilted)text('0',cx-13,cy+15);
   }
   const faces=[];
-  for(const {geo,color} of drawings){
+  for(const drawing of drawings){
+   const {geo,color}=drawing;
    if(!geo)continue;
+   const stroke=ink(drawing),honey=stroke!==color;
    if(geo.flat.length){
-    g.fillStyle=color;g.globalAlpha=.24;g.beginPath();
+    g.fillStyle=color;g.globalAlpha=honey?.75:.24;g.beginPath();
     for(const [x,y,h] of geo.flat){
      if(!tilted){
       const p=project([x-h/2,y+h/2]);g.rect(p[0],p[1],scale*h+.32,scale*h+.32)
@@ -88,20 +92,22 @@ window.PlotView=(canvas,get,save)=>{
     const pts=face.map(v=>{let p=projected.get(v);if(!p){p=project(v);projected.set(v,p)}return p});
     const a=face[0],u=face[1].map((v,i)=>v-a[i]),v=face[3].map((v,i)=>v-a[i]);
     const nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0];
-    const l=Math.hypot(nx,ny,nz)||1,shade=.12+.57*Math.abs((-.31*nx-.52*ny+.79*nz)/l);
+    const l=Math.hypot(nx,ny,nz)||1,light=Math.abs((-.31*nx-.52*ny+.79*nz)/l);
+    const shade=honey?.02+.34*light:.12+.57*light;
     const rgb=base.map(v=>Math.min(255,Math.round(v+(255-v)*shade)));
-    faces.push({pts,d:pts.reduce((s,p)=>s+p[2],0),fill:'rgb('+rgb.join(',')+')',color})
+    faces.push({pts,d:pts.reduce((s,p)=>s+p[2],0),fill:'rgb('+rgb.join(',')+')',color:stroke,honey})
    }
   }
   faces.sort((a,b)=>a.d-b.d);
-  for(const {pts,fill,color} of faces){
+  for(const {pts,fill,color,honey} of faces){
    g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
    for(let j=1;j<4;j++)g.lineTo(pts[j][0],pts[j][1]);g.closePath();
    g.fillStyle=fill;g.globalAlpha=state.opacity;g.fill();
-   g.strokeStyle=state.mesh?color:fill;g.globalAlpha=state.mesh?.47*state.opacity:state.opacity;g.lineWidth=state.mesh?.77:1.05;g.stroke()
+   g.strokeStyle=state.mesh?color:fill;g.globalAlpha=state.mesh?(honey?.55:.47)*state.opacity:state.opacity;g.lineWidth=state.mesh?.77:1.05;g.stroke()
   }
   g.globalAlpha=1;
-  for(const {geo,color} of drawings){
+  for(const drawing of drawings){
+   const {geo}=drawing,color=ink(drawing);
    if(!geo)continue;
    g.beginPath();
    for(const [a,b] of geo.lines){let A=project(a),B=project(b);g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1])}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#fffdf7">
 <meta name="description" content="Нейрокарта математического анализа. Интегралы и теория поля, формулы Грина, Стокса и Гаусса и справочные таблицы.">
 <link rel="preload" href="fonts/mono/cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/mono/latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,28 +16,28 @@
 <script src="atlas-data.js?v=12" defer></script>
 <script src="diagrams.js?v=9" defer></script>
 <script src="synthesis.js?v=f1857625" defer></script>
-<script src="atlas.js?v=12" defer></script>
+<script src="atlas.js?v=15" defer></script>
 <script src="katex/katex.min.js" defer></script>
 <script src="tables.js" defer></script>
 <script src="imports.js" defer></script>
 <script src="handbook.js" defer></script>
-<script src="geometry.js?v=12" defer></script>
-<script src="concepts.js" defer></script>
+<script src="geometry.js?v=15" defer></script>
+<script src="concepts.js?v=15" defer></script>
 <script src="course.js?v=12" defer></script>
 <link rel="stylesheet" href="workbench.css">
 <script src="problems.js?v=11" defer></script>
 <script src="coursework.js?v=13" defer></script>
 <script src="math-engine.js" defer></script>
-<script src="plot.js?v=12" defer></script>
+<script src="plot.js?v=15" defer></script>
 <link rel="stylesheet" href="sections.css">
 <script src="plane-sections.js" defer></script>
 <script src="solid-sections.js" defer></script>
 <script src="quadrature.js?v=10" defer></script>
 <script src="companion.js" defer></script>
-<script src="slice-plane-view.js?v=12" defer></script>
-<script src="slice3d.js" defer></script>
-<script src="graph-input.js?v=10" defer></script>
-<script src="sections.js?v=11" defer></script>
+<script src="slice-plane-view.js?v=15" defer></script>
+<script src="slice3d.js?v=15" defer></script>
+<script src="graph-input.js?v=15" defer></script>
+<script src="sections.js?v=15" defer></script>
 <script src="minor-steps.js?v=13" defer></script>
 <script src="solution-control.js?v=13" defer></script>
 <script src="solution-double.js?v=13" defer></script>
@@ -62,16 +62,17 @@
 <script src="book-d.js?v=11" defer></script>
 <script src="book-m.js" defer></script>
 <script src="exercise-locations.js" defer></script>
-<script src="bank-drawing.js" defer></script>
+<script src="bank-drawing.js?v=15" defer></script>
 <script src="bank-library.js?v=13" defer></script>
 <script src="photo-ocr.js?v=9" defer></script>
 <script src="iterated.js" defer></script>
 <script src="bank-calc.js?v=9" defer></script>
 <script src="bank-contents.js?v=11" defer></script>
 <script src="bank-directory.js?v=13" defer></script>
-<script src="bank.js?v=13" defer></script>
+<script src="bank.js?v=15" defer></script>
 <link rel="stylesheet" href="mono.css?v=12">
 <link rel="stylesheet" href="solutions.css?v=13">
+<link rel="stylesheet" href="honey.css?v=15">
 </head>
 <body class="atlas studying">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -182,13 +183,13 @@
  <div id="lesson-scroll" tabindex="-1"><div id="chapter"></div></div>
 </section>
 <nav id="shortcuts" aria-label="Участки карты">
-<button data-view="field"><i style="--dot:#7652aa"></i>Поля</button>
-<button data-view="area"><i style="--dot:#008576"></i>Длина и площадь</button>
-<button data-view="circulation"><i style="--dot:#236ca8"></i>Циркуляция</button>
-<button data-view="volume"><i style="--dot:#c66025"></i>Объём и поток</button>
-<button data-view="calc"><i style="--dot:#52677c"></i>Вычисления</button>
+<button data-view="field"><i style="--dot:var(--ochre)"></i>Поля</button>
+<button data-view="area"><i style="--dot:var(--violet)"></i>Длина и площадь</button>
+<button data-view="circulation"><i style="--dot:var(--cobalt)"></i>Циркуляция</button>
+<button data-view="volume"><i style="--dot:var(--clay)"></i>Объём и поток</button>
+<button data-view="calc"><i style="--dot:#273550"></i>Вычисления</button>
 <button data-view="theorems"><svg class="ico"><use href="#home"/></svg>Три формулы</button>
-<button data-view="final"><i style="--dot:#086e65"></i>Интеграл от поля</button>
+<button data-view="final"><i style="--dot:var(--violet)"></i>Интеграл от поля</button>
 </nav>
 <div id="board">
  <svg id="scene" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="Карта понятий. Стрелки перемещают лист. Плюс и минус меняют масштаб. Для поиска нажмите косую черту."><defs id="glyphs"></defs><g id="world"></g></svg>

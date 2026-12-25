@@ -1,6 +1,6 @@
 window.GraphEditor=(()=>{
 'use strict';
-const $=id=>document.getElementById(id),palette=['#097e76','#c45126','#375fa4','#8b45a6','#b48810','#1981a3'];
+const $=id=>document.getElementById(id),palette=['#f6d781','#bc4c19','#214eeb','#933872','#855008','#187068'];
 const camera={yaw:.61,pitch:.49,zoom:1,panX:0,panY:0,pan:false};
 const presets=[
  ['График','y=sin(k*x)'],['Область','x^2+y^2<=R^2;y>=0'],['Поверхность','z=(x^2-y^2)/3'],
@@ -8,7 +8,7 @@ const presets=[
  ['Параметрическая','(cos(u)*sin(v),sin(u)*sin(v),cos(v))'],['Поле','F=(-y,x,0)'],['Точка','(1,1,1)']
 ];
 const ranges=['extent','t0','t1','v0','v1','opacity'];
-const mkrow=(value,index=0)=>({value,color:palette[index%palette.length],visible:true});
+const mkrow=(value,index=0)=>({value,color:palette[index%palette.length],visible:true,autoColor:true});
 const make=(expressions,extent=3.2,label='')=>({...camera,extent,dim:2,axes:true,grid:true,mesh:true,opacity:.9,params:{...LabMath.parameters},rows:expressions.map(mkrow),label,t0:0,t1:2*Math.PI,v0:0,v1:Math.PI,drawings:[]});
 const get3d=s=>s.rows.some(row=>{try{return row.visible&&LabMath.compile(row.value).usesZ}catch{return false}});
 // Only the free editor owns the saved drawing. Illustrations have their own
@@ -52,18 +52,22 @@ function build(auto=false,light=false){
   try{
    const obj=LabMath.compile(row.value);
    for(const k of obj.keys)keys.add(k);
-   return {obj,msg,row}
+   return {obj,msg,row,i}
   }catch(e){msg.className='bad';msg.textContent=e.message;return {}}
  });
  if(auto&&items.some(({obj,row})=>obj&&row.visible))s.dim=items.some(({obj,row})=>row?.visible&&obj?.usesZ)?3:2;
  s.drawings=[];
- for(const {obj,row,msg} of items){
+ for(const {obj,row,msg,i} of items){
   if(!obj)continue;
   msg.textContent=kinds[obj.type]||(obj.type==='region'?(obj.usesZ?'Тело':'Область'):(obj.usesZ?'Поверхность':'Линия'));
   if(!row.visible){msg.textContent+=' · скрыто';continue}
   try{
    const geo=LabMath.geometry(obj,{...s,resolution:light?25:42});
-   if(geo.count)s.drawings.push({color:row.color,geo});
+   // Honey is a fill. On curves, points and fields the picker shows the darker ink.
+   if(row.autoColor&&row.color===palette[0]){
+    $('expressions').children[i].children[0].value=geo.faces?.length||geo.flat?.length?row.color:'#514384'
+   }
+   if(geo.count)s.drawings.push({color:row.color,geo,customColor:!row.autoColor});
    else{msg.className='bad';msg.textContent='Нет точек в окне. Проверьте пределы и параметры.'}
   }catch{msg.className='bad';msg.textContent='Проверьте формулу и границы.'}
  }
@@ -102,7 +106,7 @@ function render(auto=false,focus=-1){
   line.innerHTML='<input type="color" title="Цвет графика" aria-label="Цвет графика '+(i+1)+'"><textarea rows="1" spellcheck="false" maxlength="300" autocorrect="off" autocapitalize="off" placeholder="y = sin(x)" aria-label="Формула '+(i+1)+'"></textarea><button class="vis" aria-label="Видимость графика '+(i+1)+'" title="Показать или скрыть"><svg class="ico" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="del" aria-label="Удалить график '+(i+1)+'"><svg class="ico"><use href="#close"/></svg></button><small></small>';
   const [color,input,vis,del]=line.children;
   input.value=row.value;color.value=row.color;
-  color.onchange=()=>{record();row.color=color.value;build()};
+  color.onchange=()=>{record();row.color=color.value;row.autoColor=false;build()};
   const size=()=>{input.style.height='auto';input.style.height=Math.max(34,input.scrollHeight+2)+'px'};
   let changed=false;
   input.onfocus=()=>changed=false;

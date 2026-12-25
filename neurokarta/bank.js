@@ -133,15 +133,15 @@ function suggestions(input,matches){
  if(q){
   for(const t of I.search(q)){
    if(list.some(r=>r[0]==='task:'+t.id))continue;
-   extra.push(['bank:'+(t.first?'group:':'')+t.id,(t.first?I.names[t.source]+' № '+t.first+'–'+t.last:I.label(t))+' · '+t.title,'#007b6c',q])
+   extra.push(['bank:'+(t.first?'group:':'')+t.id,(t.first?I.names[t.source]+' № '+t.first+'–'+t.last:I.label(t))+' · '+t.title,'var(--violet)',q])
   }
-  for(const t of loaded.filter(t=>I.norm(t.text).includes(I.norm(q))).slice(0,4))extra.push(['bank:'+t.id,'Мои задачи · '+t.text.slice(0,84),'#8a55a2',q]);
-  if(!/^\d+$/.test(q))extra.push(['bank:new','Разобрать задачу · '+q.slice(0,70),'#206e9a',q])
+  for(const t of loaded.filter(t=>I.norm(t.text).includes(I.norm(q))).slice(0,4))extra.push(['bank:'+t.id,'Мои задачи · '+t.text.slice(0,84),'var(--clay)',q]);
+  if(!/^\d+$/.test(q))extra.push(['bank:new','Разобрать задачу · '+q.slice(0,70),'var(--cobalt)',q])
  }
  const mathFirst=/[=≠≤≥<>∫∬∭^²³]|поток|решить|найти|производн|вычисл/i.test(q);
  if(mathFirst&&extra.length)list.unshift(extra.pop());
  list.splice(Math.min(3,list.length),0,...extra);
- list.unshift(...(!q?[['bank:photo','Распознать по фото','#00766a','']]:[]));
+ list.unshift(...(!q?[['bank:photo','Распознать по фото','var(--ochre)','']]:[]));
  return list
 }
 function resetAsync(){

@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),S=$('scene'),world=$('world'),board=$('board'),mini=$('mini'),card=$('choice');
 const {width:W,height:H,nodes,edges,glyphs}=ATLAS,byId=new Map(nodes.map(n=>[n.id,n]));
 const enc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-const colors={'#007462':'#007766','#155887':'#1b588b','#AD4C1C':'#b04d1d','#614293':'#67459a','#1B4359':'#234657'};
+const colors={'#007462':'#514384','#155887':'#214EEB','#AD4C1C':'#BC4C19','#614293':'#896319','#1B4359':'#273550'};
 const c=n=>colors[n.c]||n.c;
 const art=id=>id==='fieldIntegral'?fieldSymbol():'<g transform="translate(0,0)">'+AtlasArt.plot(id)+'</g>';
 const text=(x,y,t,z,opts='')=>'<text x="'+x+'" y="'+(y+z*.35)+'" text-anchor="middle" font-size="'+z+'" '+opts+'>'+enc(t)+'</text>';
@@ -24,19 +24,19 @@ function fieldSymbol(){
 }
 function summaryNode(n){
  const pos=(id,y,maxW)=>formula(byId.get(id).sub,y,36,maxW,52);
- return '<g class="vertex summary" color="#153d53" transform="translate('+n.x+' '+n.y+')" role="button" tabindex="-1" data-key="'+n.id+'" aria-label="'+n.t+'">'+
+ return '<g class="vertex summary" color="#514384" transform="translate('+n.x+' '+n.y+')" role="button" tabindex="-1" data-key="'+n.id+'" aria-label="'+n.t+'">'+
   rect(n.w+14,n.h+14,26,'class="rim"')+rect(n.w,n.h,23,'class="shell" stroke="currentColor" fill="white" stroke-width="4"')+
-  '<g fill="#14394c">'+text(0,-151,n.t,30,'data-span="510" font-weight="700"')+
-  '<g transform="translate(-173 -87) scale(.82)" color="#007766">'+fieldSymbol()+'</g><g transform="translate(43 0)">'+pos('F',-88,313)+'</g></g>'+
-  '<path d="M-234 -32H234" stroke="#cfdee6" stroke-width="2"/><g fill="#1b588b">'+text(0,0,'Вдоль пути · работа',23,'font-weight="700"')+pos('work',44,445)+'</g>'+
-  '<g fill="#aa4c1e">'+text(0,98,'Через поверхность · поток',23,'font-weight="700"')+pos('phi',143,445)+'</g></g>'
+  '<g fill="#17233D">'+text(0,-151,n.t,30,'data-span="510" font-weight="700"')+
+  '<g transform="translate(-173 -87) scale(.82)" color="#514384">'+fieldSymbol()+'</g><g transform="translate(43 0)">'+pos('F',-88,313)+'</g></g>'+
+  '<path d="M-234 -32H234" stroke="#FFF9DF" stroke-width="2"/><g fill="#1539B6">'+text(0,0,'Вдоль пути · работа',23,'font-weight="700"')+pos('work',44,445)+'</g>'+
+  '<g fill="#8B3210">'+text(0,98,'Через поверхность · поток',23,'font-weight="700"')+pos('phi',143,445)+'</g></g>'
 }
 function vertex(n){
  if(n.kind==='summary')return summaryNode(n);
 
  const {x,y,w,h,id,kind,sub,extra}=n,law=kind==='law',hub=kind==='hub',primary=hub||kind==='root';
  const ico=n.pic||['bdD','flip','sphnorm','tetra','slicev','ballv','rot','dir','simple','circle','ellipse','cyl','cylbounds','cl','cone','para','discA','sector','polar','circ','source','sink','grad','join'].includes(id);
- const col=c(n),pale=primary?'11':'06',ink=law?'#fff':primary?col:'#132f44';
+ const col=c(n),pale=primary?'11':'06',ink=law?'#fff':primary?col:'#101B30';
  let label='<g data-key="'+id+'" class="vertex '+kind+'" role="button" tabindex="-1" aria-label="'+enc(n.t)+'" transform="translate('+x+' '+y+')" color="'+col+'" fill="currentColor">';
  label+=rect(w+10,h+10,19,'class="rim"');
  label+=rect(w,h,law?21:14,'fill="white"')+rect(w,h,law?21:14,'class="shell" fill="'+col+(law?'':pale)+'" stroke="'+col+'" stroke-opacity="'+(law||primary?1:0.53)+'" stroke-width="'+(law?1:primary?2.5:1.8)+'"');
@@ -66,10 +66,10 @@ function annotation(e,i){
 function setup(){
  $('glyphs').innerHTML=Object.entries(glyphs).map(([id,d])=>'<path id="'+id+'" d="'+d+'"/>').join('')+
  Object.values(colors).map(cl=>'<marker markerUnits="strokeWidth" id="tip'+cl.slice(1)+'" refX="4" refY="4" markerWidth="5" markerHeight="8" viewBox="0 0 5 8" orient="auto"><path fill="none" stroke="'+cl+'" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" d="M.8 .8L4 4L.8 7.2"/></marker>').join('');
- const wires=edges.map((e,i)=>'<path d="'+e.path+'" stroke-width="'+(Math.max(3.25,e.weight)+6)+'" stroke="#fbfcfd" class="wire"/>'+path(e,i,'class="wire" id="wire'+i+'" stroke="'+c(e)+'" stroke-width="'+Math.max(3.25,e.weight)+'" opacity=".94" marker-end="url(#tip'+c(e).slice(1)+')"')).join('');
- const badge='<g fill="#19384d"><text x="69" y="61" font-size="20" font-weight="700" fill="#225979">МАТЕМАТИЧЕСКИЙ АНАЛИЗ</text><text x="68" y="132" font-size="54" font-weight="700">Интегралы и теория поля</text><text x="1200" y="100" font-size="24">Подпись на стрелке объясняет, как связаны понятия. Символ ∂ обозначает границу.</text><text x="5940" y="103" text-anchor="end" font-size="26" font-weight="700">165 узлов · 191 связь</text><path d="M65 177H5950M65 4204H5950" stroke="#c7d7df" stroke-width="2"/><text x="70" y="4240" font-size="18">Для формул Грина, Стокса и Гаусса предполагаются кусочно-гладкие границы и гладкость поля на всей области вместе с границей. Для повторных производных достаточно непрерывности вторых производных.</text><text x="5940" y="4240" font-size="18" text-anchor="end">U, f — скалярные поля · F = (P, Q, R) — векторное поле · ρ — плотность · n — единичная нормаль</text></g>';
+ const wires=edges.map((e,i)=>'<path d="'+e.path+'" stroke-width="'+(Math.max(3.25,e.weight)+6)+'" stroke="#FFF9DF" class="wire"/>'+path(e,i,'class="wire" id="wire'+i+'" stroke="'+c(e)+'" stroke-width="'+Math.max(3.25,e.weight)+'" opacity=".94" marker-end="url(#tip'+c(e).slice(1)+')"')).join('');
+ const badge='<g fill="#101B30"><text x="69" y="61" font-size="20" font-weight="700" fill="#514384">МАТЕМАТИЧЕСКИЙ АНАЛИЗ</text><text x="68" y="132" font-size="54" font-weight="700">Интегралы и теория поля</text><text x="1200" y="100" font-size="24">Подпись на стрелке объясняет, как связаны понятия. Символ ∂ обозначает границу.</text><text x="5940" y="103" text-anchor="end" font-size="26" font-weight="700">165 узлов · 191 связь</text><path d="M65 177H5950M65 4204H5950" stroke="#DED5C3" stroke-width="2"/><text x="70" y="4240" font-size="18">Для формул Грина, Стокса и Гаусса предполагаются кусочно-гладкие границы и гладкость поля на всей области вместе с границей. Для повторных производных достаточно непрерывности вторых производных.</text><text x="5940" y="4240" font-size="18" text-anchor="end">U, f — скалярные поля · F = (P, Q, R) — векторное поле · ρ — плотность · n — единичная нормаль</text></g>';
  world.innerHTML=badge+wires+edges.map((e,i)=>path(e,i,'class="edge-hit"')).join('')+edges.map(annotation).join('')+nodes.map(vertex).join('');
- mini.innerHTML=edges.map(e=>'<path d="'+e.path+'" stroke="'+c(e)+'" fill="none" stroke-width="10" opacity=".22"/>').join('')+nodes.map(n=>'<rect x="'+(n.x-n.w/2)+'" y="'+(n.y-n.h/2)+'" width="'+n.w+'" height="'+n.h+'" rx="18" fill="'+c(n)+'" opacity="'+(['law','summary'].includes(n.kind)?1:.35)+'"/>').join('')+'<rect id="window" fill="#10645f10" stroke="#10645f" rx="65" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
+ mini.innerHTML=edges.map(e=>'<path d="'+e.path+'" stroke="'+c(e)+'" fill="none" stroke-width="10" opacity=".22"/>').join('')+nodes.map(n=>'<rect x="'+(n.x-n.w/2)+'" y="'+(n.y-n.h/2)+'" width="'+n.w+'" height="'+n.h+'" rx="18" fill="'+c(n)+'" opacity="'+(['law','summary'].includes(n.kind)?1:.35)+'"/>').join('')+'<rect id="window" fill="#51438410" stroke="#514384" rx="65" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
  const adjust=()=>{const changes=Array.from(world.querySelectorAll('text[data-span]')).map(el=>[el,Number(el.dataset.span)/el.getComputedTextLength()]);for(const [el,k] of changes)if(k<1)el.setAttribute('transform','scale('+k+' 1)');else el.removeAttribute('transform')};
  document.fonts.ready.then(adjust);
  const observeDisplay=new ResizeObserver(()=>{
@@ -354,14 +354,14 @@ function refresh(){
  if(term.length>2)edges.forEach((e,i)=>list.push([':'+i,e.txt.join(' '),c(e),norm(e.txt.join(' '))]));
  if(term.length>1&&window.Problems)for(const t of Problems){
   const label=Coursework.label(t)+' · '+t.title;
-  list.push(['task:'+t.id,label,'#148678',norm(label+' '+t.number.replace('·',' ')+' '+Coursework.searchText(t))])
+  list.push(['task:'+t.id,label,'#514384',norm(label+' '+t.number.replace('·',' ')+' '+Coursework.searchText(t))])
  }
  matches=(term?list.filter(e=>term.split(/\s+/).every(w=>e[3].includes(w))).sort((a,b)=>(a[3].includes(term)?a[3].indexOf(term):1000)-(b[3].includes(term)?b[3].indexOf(term):1000)):['fieldIntegral','grad','rot','div','circF','phi','green','stokes','gauss'].map(k=>list.find(n=>n[0]===k))).slice(0,60);
  const input=q.value.trim();
  if(input&&/[<>=≤≥²^+*/()]/.test(input)&&window.Sections){
   try{
    const type=LabMath.compile(input).type;
-   matches.unshift(['expression', (type==='region'?'Показать пределы для ':'Построить ')+input,'#cf561a',term])
+   matches.unshift(['expression', (type==='region'?'Показать пределы для ':'Построить ')+input,'#BC4C19',term])
   }catch{}
  }
  if(window.Bank)matches=Bank.suggestions(input,matches);
