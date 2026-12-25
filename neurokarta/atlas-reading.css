@@ -57,6 +57,9 @@
 #read-info h3{font-size:clamp(1.29rem,1.7vw,1.75rem);margin-bottom:14px;overflow-wrap:anywhere}
 #read-info h4,#read-info label[for=read-draft]{display:block;font-size:1rem;letter-spacing:-.025em;color:var(--violet);font-weight:700;margin:22px 0 8px}
 .read-kicker{font-size:.9rem;font-weight:700;margin:0 23px 15px 0;color:var(--violet)}
+.read-build-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-right:46px}
+#read-clear{font-size:.84rem;font-weight:500;color:var(--clay);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;min-height:32px;margin-block:-7px;white-space:nowrap}
+#read-clear:hover,#read-clear:focus-visible{text-decoration-thickness:2px}
 #read-info p{margin:0 0 13px}
 #read-info .katex{font-size:1.11em}
 .read-switch{margin:17px 0 12px}

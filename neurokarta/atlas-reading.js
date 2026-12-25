@@ -181,10 +181,10 @@ function toggle(ids){
  for(const k of ids)removing?saved.delete(k):saved.add(k);
  if(!saved.size)diagram=false;highlight()
 }
-function buildPanel(){
+function buildPanel(removed=null){
  const joins=selectedEdges();
  const chosen=[...saved].map(id=>'<div class="chosen-node"><button data-center="'+id+'">'+byKey(id)+'</button><button title="Убрать из схемы" aria-label="Убрать '+byKey(id)+'" data-remove="'+id+'">×</button></div>').join('');
- showPanel('build','<div class="read-kicker">Моя схема</div><h3>Что связывает выбранные узлы?</h3>'+
+ showPanel('build','<div class="read-kicker read-build-heading">Моя схема<button type="button" id="read-clear"></button></div><h3>Что связывает выбранные узлы?</h3>'+
  '<p>Отмечайте понятия прямо на листе. Нажмите на стрелку, чтобы взять сразу оба конца. В схему попадут все прямые связи между вашими узлами.</p>'+
  (!saved.size?'<p class="read-condition">Для начала найдите два входа в одну теорему. Какие величины совпадут?</p>':'')+
  '<div class="read-starters">'+laws.map((q,i)=>'<button class="read-small" data-starter="'+i+'">'+q.name+'</button>').join('')+'</div>'+
@@ -192,7 +192,27 @@ function buildPanel(){
  (saved.size?'<div class="read-buttons"><button class="read-small read-blue" data-isolate>'+(diagram?'Вернуть весь лист':'Оставить выбранное')+'</button><button class="read-small" data-export>Скачать схему</button></div>'+chosen:'')+
  (joins.length?'<h4>Прочитайте стрелки</h4>'+joins.map(e=>'<p class="read-step"><b>'+byKey(e.a)+'</b> · '+esc(e.txt.join(' '))+' · <b>'+byKey(e.b)+'</b></p>').join(''):saved.size>1?'<p>Между этими узлами пока нет прямых стрелок. Найдите промежуточный шаг.</p>':'')+
  '<label for="read-draft">Какое условие меняет решение?</label><textarea id="read-draft" rows="3" maxlength="3000" placeholder="Сформулируйте своими словами"></textarea><small>Схема и запись хранятся до перезагрузки страницы.</small>');
- $('read-draft').value=writing;$('read-draft').oninput=e=>{writing=e.target.value};
+ const clear=$('read-clear');
+ function updateClear(){
+  clear.hidden=!removed&&!saved.size&&!writing;
+  clear.textContent=removed?'отменить':'удалить все';
+  clear.title=removed?'Вернуть схему и заметку':'Очистить схему и заметку';
+ }
+ clear.onclick=()=>{
+  if(removed){
+   removed.keys.forEach(id=>saved.add(id));
+   writing=removed.writing;diagram=removed.diagram;
+   buildPanel()
+  }else{
+   const previous={keys:[...saved],writing,diagram};
+   saved.clear();writing='';diagram=false;
+   buildPanel(previous)
+  }
+  $('read-clear').focus({preventScroll:true})
+ };
+ $('read-draft').value=writing;
+ $('read-draft').oninput=e=>{writing=e.target.value;removed=null;updateClear()};
+ updateClear();
  highlight()
 }
 function building(){
