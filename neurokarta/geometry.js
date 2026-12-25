@@ -79,7 +79,23 @@ function domains(i,k=1){
  }
  return svg(s,['Отрезок и элемент dx','Дуга и её проекция на ось x','Плоская область D и элемент dA','Участок поверхности dS и его проекция dA','Тело из малых ячеек dV'][i])
 }
-function radial(i){
+// The drawing and the ruler use the very same vertices, measured in metres.
+function wire(k,n){
+ const points=sample(t=>[t,2*k*t*(1-t)],0,1,n);
+ const length=points.slice(1).reduce((l,[x,y],j)=>l+hypot(x-points[j][0],y-points[j][1]),0);
+ const project=([x,y])=>[50+x*360,232-y*360];
+ const vertices=points.map(project);
+ let s=dash([50,232],[410,232],navy)+label([230,269],'1 м',navy,20);
+ if(k>.08){
+  s+=dash([230,232],vertices[n/2],violet)+label([239,221-k*64],String(Math.round(50*k*10)/10).replace('.',',')+' см',violet,18,'start');
+ }
+ s+=curve(t=>project([t,2*k*t*(1-t)]),0,1,violet,5);
+ s+=poly(vertices,clay,3.5,'none',false);
+ for(const point of vertices)s+=dot(point,clay,n<12?5.5:3.6);
+ s+=dot(vertices[0],navy,6)+dot(vertices[n],navy,6)+label([33,240],'A')+label([427,240],'B');
+ return {length,html:svg(s,'Путь провода и вписанная ломаная из '+n+' звеньев. Расстояние между клеммами один метр.')};
+}
+function radial(i,radius=3){
  if(i===0)return domains(1,1);
  if(i===2)return domains(3,.95);
  let s='';
@@ -95,8 +111,9 @@ function radial(i){
   for(let j=1;j<=5;j++)s+=curve(t=>f(j/5,t),0,tau,violet,.9);
   for(let j=0;j<24;j++)s+=line(f(0,0),f(1,tau*j/24),violet,.85);
   const a=PI/6,b=a+PI/12;
-  s+=poly([...sample(t=>f(.6,t),a,b),...sample(t=>f(.8,t),b,a)],clay,1.9,clay);
-  s+=line(f(0,0),f(.6,a),navy,2)+label([262,cy+5],'r')+line(f(.8,b),[365,32],clay)+label([393,29],cylinder?'dV':'dA',clay,22);
+  const inner=radius/5,outer=(radius+1)/5;
+  s+=poly([...sample(t=>f(inner,t),a,b),...sample(t=>f(outer,t),b,a)],clay,1.9,clay);
+  s+=line(f(0,0),f(inner,a),navy,2)+label([244,cy+15],'r')+line(f(outer,b),[365,32],clay)+label([393,29],cylinder?'dV':'dA',clay,22);
   if(cylinder){s+=dash(f(.6,a),f(.6,a,24),clay)+dash(f(.8,b),f(.8,b,24),clay)+line([388,94],[388,205],navy)+label([407,154],'H')}
   else s+=curve(t=>f(.23,t),0,a,navy,2)+label([278,135],'φ');
  }else{
@@ -182,12 +199,12 @@ function laws(i){
  }
  return svg(s,['Положительный обход плоской области','Граница полусферы и нормали','Поток наружу из шара'][i])
 }
-function vector(angle,sign){
+function vector(angle,sign,normal=sign){
  const a=angle*PI/180,dx=cos(a)*114,dz=-sin(a)*114,o=[214,144],f=[214+dx,144+dz],x=[214+dx,144],z=[214,144+dz];
  const tile=(u,v)=>[o[0]+u*138-v*58,o[1]+v*43];
  let s=mesh((u,v)=>tile(2*u-1,2*v-1),violet,'#F6D78166',6);
  s+=arrow([o[0]-137*sign,144],[o[0]+145*sign,144],cobalt,2.4)+label([o[0]+sign*157,135],'τ',cobalt,24);
- s+=arrow([214,144+sign*111],[214,144-sign*125],clay,2.1)+label([197,150-sign*123],'n',clay,22);
+ s+=arrow([214,144+normal*111],[214,144-normal*125],clay,2.1)+label([197,150-normal*123],'n',clay,22);
  s+=dash(x,f,violet)+dash(z,f,violet)+line(o,x,cobalt,5)+line(o,z,clay,5);
  s+=arrow(o,f,violet,3.8,12)+dot(o,navy,4.5);
  const labelY=f[1]+(dz>0?6:-6),labelX=f[0]+(dx>0?16:-16);
@@ -212,5 +229,5 @@ function sliced(solid){
  }
  return svg(s,solid?'Тетраэдр и вертикальный отрезок над треугольником':'Сечение под параболой при фиксированном x')
 }
-return {domains,radial,pieces,laws,vector,sliced}
+return {domains,wire,radial,pieces,laws,vector,sliced}
 })();

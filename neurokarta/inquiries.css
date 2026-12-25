@@ -1,0 +1,88 @@
+/* Only the «Суть курса» workspace. */
+#chapter .vector-plate { border-radius: 9px }
+#chapter .activity { padding-block: clamp(20px,2.1cqw,34px); align-items: stretch }
+#chapter .activity p { margin: 10px 0 0; line-height: 1.5 }
+#chapter .activity #feedback:empty, #chapter [hidden] { display: none }
+#chapter .activity :is(#hint,#feedback) {
+ padding: 10px 14px; border-left: 3px solid var(--clay); background: var(--wash);
+ font-size: .95rem; color: var(--ink); margin-top: 16px
+}
+#chapter .activity #hint { background: var(--cream); border-color: var(--honey) }
+#chapter .activity #feedback.confirmed { border-color: var(--cobalt) }
+#trial { margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 19px 14px; align-items: center }
+#trial button, #trial input { min-height: 42px; font: inherit; font-size: .925rem; border-radius: var(--radius) }
+#trial button { padding: 9px 16px; font-weight: 600; border: 1px solid var(--rule); color: var(--violet); background: white }
+#trial button:hover { background: var(--cream); color: var(--pressed) }
+#trial :is(.submit,button[aria-pressed=true]) { background: var(--cobalt); color: white; border-color: var(--cobalt) }
+#trial .submit:hover { background: var(--pressed) }
+#trial #hint-button { border-color: transparent; color: var(--cobalt); text-decoration: underline; text-decoration-color: #bcc4e1; text-underline-offset: .25em }
+#trial #hint-button:hover { text-decoration-color: currentColor }
+#trial .trial-actions, #trial .answer-entry { display: flex; align-items: center; gap: 9px; flex-wrap: wrap }
+#trial .answer-text, #trial .measure-line span { color: var(--violet); font-size: .925rem; font-weight: 600 }
+#trial input { box-sizing: border-box; width: 10ch; padding: 7px 9px; border: 1px solid #918778; color: var(--ink); background: var(--wash) }
+#trial input:focus { outline: 2px solid var(--cobalt); outline-offset: 2px }
+#trial .ruler, #trial .field-readings { flex-basis: 100% }
+#trial .measure-line, #trial .field-readings { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+#trial .measure-line { margin-bottom: 10px }
+#trial output { font-weight: 700; font-variant-numeric: tabular-nums; padding: 3px 9px; background: var(--cream); border-radius: 4px }
+#trial #wire-length { background: var(--honey); color: var(--ink); font-size: 1.12rem }
+#trial #live-work { color: var(--pressed) }
+#trial #live-flux { color: #983a12 }
+#trial .segments { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 7px }
+#trial .segments button { padding: 6px }
+#chapter .derivation { margin: 18px 0 0; border-block: 1px solid var(--rule) }
+#chapter summary { cursor: pointer; font-size: 1rem; font-weight: 600; color: var(--cobalt); line-height: 1.4; list-style: none; display: flex; align-items: baseline; gap: 12px }
+#chapter summary::-webkit-details-marker { display: none }
+#chapter summary::before { content: '+'; font-size: 1.27rem; font-weight: 500; line-height: 1; color: var(--violet) }
+#chapter details[open]>summary::before { content: '−' }
+#chapter summary:hover { color: var(--pressed); text-decoration: underline; text-underline-offset: 4px }
+#chapter .derivation summary { padding: 16px 0 }
+#chapter .derivation summary span { font-size: .93rem; font-weight: 500; color: var(--violet); margin-left: auto; text-align: right }
+#chapter .deduction { display: grid; grid-template-columns: minmax(0,46fr) minmax(0,54fr); margin: 12px 0 24px }
+#chapter .deduction>div:first-child { padding-right: 7%; min-width: 0 }
+#chapter .deduction .calculus { padding: 0 0 0 6%; border-left: 1px solid var(--rule); justify-content: flex-start }
+#chapter .deduction p { margin: 10px 0 }
+#chapter .deduction .calculus>p:first-child { margin-top: 0 }
+#chapter .deduction .cm { max-width: 100% }
+#chapter .retry { margin: 23px 0 0; max-width: 100% }
+#chapter .retry h3 { font-size: 1.16rem; color: var(--violet) }
+#chapter .retry p { margin: 8px 0; max-width: 105ch }
+#chapter .retry summary { font-size: .94rem; padding: 6px 0 }
+#chapter .retry details p { border-left: 3px solid var(--honey); padding: 2px 16px }
+#chapter .draft label { display: block; margin-block: 10px 4px; color: var(--violet) }
+#chapter .draft textarea {
+ display: block; width: 100%; margin-top: 7px; resize: vertical; min-height: 4.4em;
+ border: 1px solid #afa692; border-radius: var(--radius); color: var(--ink); background: white;
+ font: inherit; padding: 9px 12px; line-height: 1.5
+}
+#chapter .draft small { display: block; font-size: .875rem; color: var(--violet); padding-bottom: 12px }
+#chapter .bridge { border-top: 1px solid var(--rule); margin: 18px 0 0; padding-top: 18px }
+#chapter .bridge+.course-foot { border: none; padding-top: 0; margin-top: 14px }
+#chapter .course-foot { border-top: 1px solid var(--rule); padding-top: 20px; margin-top: 18px }
+@container explain (max-width: 855px) {
+ #chapter .deduction { grid-template-columns: minmax(0,1fr); gap: 17px }
+ #chapter .deduction>div:first-child, #chapter .deduction .calculus { border: none; padding: 0 }
+ #chapter .activity { padding-block: 21px }
+ #chapter .demonstration .drawing { max-height: 225px }
+ #chapter .derivation summary { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 10px }
+ #chapter .derivation summary span { grid-column: 2; text-align: left; margin-left: 0; font-size: .875rem }
+}
+@container explain (max-width: 610px) {
+ #chapter .demonstration .drawing { max-height: 175px }
+ #chapter .demonstration { padding-block: 12px }
+ #chapter .adjust { margin-top: 6px }
+ #chapter .activity p { font-size: 1rem }
+ #chapter .question p { font-size: 1rem }
+ #chapter .derivation { margin-top: 13px }
+ #chapter .retry { margin-top: 18px }
+ #chapter .activity { padding: 19px 15px }
+ #trial { gap: 15px; margin-top: 16px }
+ #trial .trial-actions { gap: 4px }
+ #trial button { font-size: .875rem; padding-inline: 10px }
+ #trial .segments { gap: 5px }
+ #trial .measure-line span { font-size: .875rem }
+ #trial .trial-actions #hint-button { padding-inline: 7px }
+ #trial .measure-line #wire-length { font-size: 1rem; padding-inline: 6px }
+ #trial .field-readings { font-size: .92rem }
+ #chapter .course-foot { padding-top: 16px }
+}
