@@ -189,6 +189,7 @@ function openProblem(id){
  }
 }
 function draw(scrollUp=true){
+ if(root.dataset.stage==='work')practiceSteps();
  const idx=sel[page],list=sets[page],o=page===0&&cuts[idx]?Concepts.slices[idx]:list?.[idx];
  active=o?.target||'fieldIntegral';
  const q=CourseInquiries[active],s=progress(active),pos=order.indexOf(page);
@@ -252,8 +253,12 @@ function sheet(id){
  setMode(false);hash('atlas');CourseAtlas.open(id);
 }
 window.courseSheet=()=>sheet();
-$('steps').innerHTML=order.map((j,pos)=>'<button data-step="'+j+'"><span aria-hidden="true">'+String(pos+1).padStart(2,"0")+'</span>'+chapters[j][0]+'</button>').join('');
-$('steps').onclick=e=>{const b=e.target.closest('button');if(b)study(+b.dataset.step)};
+function practiceSteps(){
+ $('steps').setAttribute('aria-label','От области к интегралу поля');
+ $('steps').innerHTML=order.map((j,pos)=>'<button data-step="'+j+'"><span aria-hidden="true">'+String(pos+1).padStart(2,"0")+'</span>'+chapters[j][0]+'</button>').join('');
+}
+practiceSteps();
+$('steps').onclick=e=>{const b=e.target.closest('[data-step]');if(b)study(+b.dataset.step)};
 root.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.item!=null){sel[page]=+b.dataset.item;draw(false);root.querySelector('[data-item][aria-pressed=true]').focus({preventScroll:true});return}
@@ -304,6 +309,7 @@ window.addEventListener('atlas-choice',e=>{
 $('shortcuts').querySelector('[data-view="final"]').addEventListener('click',()=>page=4);
 function initialize(){
  const hashValue=location.hash.slice(1);
+ if(/^work\/\d+\/\d+$/.test(hashValue)){setMode(true);return}
  if(/^(editor$|sections$|example=|plot=)/.test(hashValue))return;
  if(hashValue==='atlas'){sheet();return}
  const i=chaptersById.indexOf(hashValue);page=i<0?0:i;

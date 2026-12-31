@@ -1,0 +1,132 @@
+@font-face{font-family:Type;src:url(fonts/mono/cyrillic.woff2);unicode-range:U+0400-04FF}
+@font-face{font-family:Type;src:url(fonts/mono/latin.woff2);unicode-range:U+0000-00FF}
+#front{--blue:#214eeb;--line:#d6d3c9;--gold:#ffda77;--milk:#fffdf7;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0 4vw;border:0;border-radius:0;background:var(--milk);color:#152444;font:16px/1.5 Type,monospace;overflow:auto;box-shadow:none}
+#front[open]{display:flex;flex-direction:column}
+#front a{text-decoration:none;cursor:pointer}
+#front a:focus-visible{outline:2px solid #d07708;outline-offset:2px}
+#front .mast,#front footer,#front figcaption{display:flex;justify-content:space-between;align-items:center;gap:14px}
+#front .mast{padding:21px 0;border-bottom:1px solid var(--line);flex:none}
+#front .sign{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:400;letter-spacing:-1px}
+#front .mast nav{display:flex;border:1px solid var(--blue);font-size:14px;color:var(--blue)}
+#front .mast nav a{padding:9px 16px}
+#front [aria-current],#front .port:hover{background:var(--blue);color:white}
+#front .mast nav a:not([aria-current]):hover{background:var(--gold);color:#152444}
+#front .hero{position:relative;display:grid;grid-template-columns:49% 51%;align-items:center;flex:1;padding:4vh 0}
+#front .hero section{position:relative;z-index:1;pointer-events:none}
+#front .hero nav{pointer-events:auto;width:min(410px,94%)}
+#front .hero h1{width:112%;margin:0;color:var(--blue)}
+#front .hero h1 svg{display:block;width:100%;transform:scaleY(1.19);transform-origin:left top}
+#front .hero h1 svg+svg{width:42.17%;margin-top:3.6%}
+#front .hero p{margin:clamp(35px,5vh,68px) 0 30px;font:clamp(15px,1.26vw,21px)/1.5 Inter,sans-serif}
+#front .port{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 6px;color:var(--blue)}
+#front .port:first-child{border-top:1px solid var(--line)}
+#front .port b{font:22px/1 Inter}
+#front figure{margin:0;position:relative;display:flex;flex-direction:column;align-items:center}
+#front canvas{width:112%;height:auto;max-height:70vh;object-fit:contain;display:block;margin:-3% -6% 0}
+#front figcaption{font-size:13px;width:87%;color:var(--blue)}
+#front figcaption label{display:flex;gap:10px;align-items:center}
+#front input[type=range]{accent-color:var(--blue);width:10vw}
+#front output{width:4ch}
+#front footer{border-top:1px solid var(--line);padding:18px 0;font-size:14px}
+#front footer a{color:var(--blue)}
+#front footer a:hover,#front figcaption a:hover{text-decoration:underline}
+@media(max-width:850px){
+#front .mast{flex-wrap:wrap;padding:12px 0}
+#front .mast nav{font-size:12px}
+#front .mast nav a{padding:9px}
+#front .hero{display:flex;flex-direction:column;align-items:stretch;padding:30px 0 20px}
+#front .hero section{display:contents}
+#front .hero h1{width:100%;max-width:620px}
+#front .hero p{margin:26px 0 0}
+#front .hero figure{order:2;margin:5px 0 20px}
+#front canvas{width:100%;max-height:36vh;margin:0}
+#front figcaption{width:100%;font-size:12px}
+#front input[type=range]{width:22vw}
+#front .hero nav{order:3;width:100%;font-size:14px}
+#front footer{font-size:12px}
+}
+@media(max-width:560px){
+#front .mast nav{width:100%;font-size:clamp(10px,3.2vw,14px)}
+#front .mast nav a{flex:auto;text-align:center;padding:9px 3px}
+#front .mast{gap:9px}
+#front .sign{font-size:18px}
+#front .sign img{width:32px;height:32px}
+}
+#front footer{padding-bottom:54px}
+@media(min-width:851px){#front .hero h1{width:98%}}
+
+/* Work lectures share the chapter, topic strip, graph paper and controls of the short course. */
+.lecture-heading,.lecture-turn,.lecture-credit,.lecture-search>div{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.lecture-heading h2{min-width:0;text-wrap:balance}
+#all-lectures,.lecture-turn a,.lecture-links a:first-child{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--rule);color:var(--violet);background:white;font-size:.925rem;font-weight:600;padding:9px 15px;min-height:42px;border-radius:var(--radius);white-space:nowrap}
+#all-lectures .ico{width:18px;height:18px}
+#all-lectures:hover,.lecture-turn a:hover{background:var(--cream);color:var(--cobalt)}
+#chapter[data-stage=work] .objects{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent;grid-template-columns:repeat(var(--n),minmax(max-content,1fr))}
+#chapter[data-stage=work] .objects button{padding-inline:12px;white-space:nowrap}
+#chapter[data-stage=work] .objects svg{width:35px;height:32px}
+#chapter[data-stage=work] .drawing text{stroke:var(--cream);stroke-width:2px;paint-order:stroke;letter-spacing:-.03em}
+#chapter[data-stage=work] .limits button{min-width:26px}
+#chapter[data-stage=work] .limits button:first-child{text-align:left}
+#chapter[data-stage=work] .limits button:last-child{text-align:right}
+.lecture-number{font-size:.9rem;color:var(--violet);margin:0 0 9px}
+.lecture-eq{margin:19px 0;color:var(--graphite);background:var(--cream);padding:6px 10px;border-radius:5px}
+.lecture-links,.lecture-turn,#chapter[data-stage=work] details nav{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:center}
+.lecture-links a,.lecture-credit a,#chapter[data-stage=work] .port{color:var(--cobalt);font-size:.925rem;line-height:1.4}
+.lecture-links a:not(:first-child),.lecture-credit a,#chapter[data-stage=work] .port:hover{text-decoration:underline;text-underline-offset:4px}
+.lecture-links a:hover,.lecture-credit a:hover{color:var(--pressed)}
+.lecture-links a:first-child,.lecture-turn a:last-child{color:white;background:var(--cobalt);border-color:var(--cobalt)}
+.lecture-links a:first-child:hover,.lecture-turn a:last-child:hover{color:white;background:var(--pressed)}
+.lecture-turn{margin-top:23px;padding-top:19px;border-top:1px solid var(--rule)}
+#chapter[data-stage=work] details nav{padding-bottom:17px}
+#chapter[data-stage=work] .port b{margin-left:8px}
+.lecture-credit{color:var(--violet);font-size:.83rem;line-height:1.55;flex-wrap:wrap;padding-block:8px}
+#lecture-list{width:min(600px,94vw);max-width:none;max-height:min(80dvh,750px);padding:0;margin:auto;border:1px solid var(--rule);border-radius:10px;color:var(--ink);background:var(--wash);box-shadow:0 16px 65px #101b3026}
+#lecture-list[open]{display:flex;flex-direction:column}
+#lecture-list::backdrop{background:#101b304d}
+.lecture-search{padding:18px 20px 14px;border-bottom:1px solid var(--rule)}
+.lecture-search h2{margin:0;letter-spacing:-.05em;font-size:1.35rem}
+.lecture-search button{display:grid;place-items:center;width:35px;height:35px;color:var(--violet)}
+.lecture-search input{display:block;width:100%;height:42px;border:1px solid var(--rule);padding-inline:12px;font:inherit;color:inherit;background:white;border-radius:var(--radius);margin-top:11px}
+#lecture-list nav{position:relative;padding:0 12px 14px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b6a88a transparent}
+#lecture-list h3{font-size:.9rem;color:var(--violet);margin:20px 10px 8px}
+#lecture-list a{display:flex;align-items:baseline;gap:14px;padding:10px;font-size:.945rem;line-height:1.32;color:inherit;border-radius:5px}
+#lecture-list a:hover{background:var(--cream);color:var(--cobalt)}
+#lecture-list a[aria-current]{color:white;background:var(--cobalt)}
+#lecture-list a b{font-size:.81rem;opacity:.8}
+@container explain (max-width:1100px){
+ #chapter[data-stage=work] .objects button{gap:7px;padding-inline:10px}
+ #chapter[data-stage=work] .objects svg{width:27px}
+}
+@container explain (max-width:1060px){
+ #steps [data-part]{white-space:normal;text-align:left;flex-shrink:1;line-height:1.25}
+ #steps [data-part] span{flex:none}
+ #steps [data-part] bdi{text-wrap:balance}
+}
+@container explain (max-width:855px){
+ #steps [data-part]:not([aria-current=step]) bdi{display:none}
+ #steps [data-part]+[data-part]::before{min-width:6px;margin-inline:5px 0}
+ #chapter[data-stage=work] .objects{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--rule);overflow:hidden}
+ #chapter[data-stage=work] .objects button{grid-column:span 2;flex-direction:row;max-width:none;white-space:normal;border:0;gap:5px;padding:6px 3px;min-height:46px;font-size:.875rem}
+ #chapter[data-stage=work] .objects button:not([aria-pressed=true]):not(:hover){background:white}
+ #chapter[data-stage=work] .objects:not(:has(button:nth-child(6))) button:nth-child(n+4),
+ #chapter[data-stage=work] .objects:has(button:nth-child(7)) button:nth-child(n+4){grid-column:span 3}
+}
+@container explain (max-width:510px){
+ #chapter[data-stage=work] .objects button[data-lecture]{grid-column:span 3}
+ #chapter[data-stage=work] .objects button[data-lecture]:last-child:nth-child(odd){grid-column:1 / -1}
+ #chapter[data-stage=work] .objects svg{width:21px;height:22px}
+}
+@container explain (max-width:355px){
+ #chapter[data-stage=work] .objects button[data-lecture]{font-size:.8rem;gap:3px}
+ #steps button[data-part]{font-size:.8rem;gap:4px}
+}
+@container explain (max-width:720px){
+ .lecture-heading{gap:10px;flex-wrap:wrap}
+ .lecture-heading h2{flex:1 0 min(260px,100%)}
+ #all-lectures{min-height:36px;padding:6px 10px;font-size:.875rem}
+ .lecture-links{gap:14px}
+ .lecture-links a,.lecture-links a:first-child,.lecture-turn a{font-size:.875rem}
+ .lecture-turn{margin-top:18px;padding-top:15px;gap:8px}
+ .lecture-turn a{padding-inline:10px}
+ .lecture-credit{gap:12px}
+}
