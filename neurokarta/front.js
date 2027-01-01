@@ -24,7 +24,7 @@ const groups=[
 [10,'Где возникает наибольшая ошибка?','На [0, 1] функции xⁿ стремятся к нулю всюду, кроме единицы. Вблизи единицы ошибка остается сколь угодно близкой к единице. Сходимость лишь поточечная.',String.raw`\sup_x\lvert f_n(x)-f(x)\rvert\to0\iff f_n\rightrightarrows f`,4,2],
 [15,'Что кодируют коэффициенты?','Внутри радиуса сходимости степенной ряд можно дифференцировать почленно. Так из геометрической прогрессии получается сумма с весами n.',String.raw`\sum_{n\ge1}n x^{n-1}=\frac{1}{(1-x)^2},\quad |x|<1`,1,26],
 [20,'Можно ли менять порядок операций?','При работе с интегралом с параметром проверь, как контролируется хвост сразу для всех параметров. В кратном интеграле похожий вопрос возникает при перестановке переменных.',String.raw`F(t)=\int f(x,t)\,dx`,4,3,0],
-[25,'Как выделить одну частоту?','Умножь функцию на гармонику и проинтегрируй по периоду. Ортогональность убирает прочие частоты. Свертка превращается в произведение преобразований.',String.raw`\mathcal F(f*g)=\mathcal F(f)\cdot\mathcal F(g)`,2,20]],
+[25,'Как выделить одну частоту?','Умножьте функцию на гармонику и проинтегрируйте по периоду. Ортогональность убирает прочие частоты. Для свёртки на прямой при нормировке преобразования из лекции 30 появляется множитель √(2π).',String.raw`\mathcal F(f*g)=\sqrt{2\pi}\,\mathcal F(f)\cdot\mathcal F(g)`,2,20]],
 [[1,'Как собрать область из сечений?','Треугольник x ≥ 0, y ≥ 0, x+y ≤ 1 пересекает вертикаль по отрезку длины 1−x. Сложи длины по x и получишь площадь.',String.raw`\int_0^1(1-x)\,dx=\frac12`,2,20,0],
 [6,'Почему в полярных координатах появляется r?','У маленького сектора стороны примерно равны dr и r dφ. Масштаб площади задает модуль якобиана, поэтому при удвоении радиуса ячейка становится вдвое больше.',String.raw`dx\,dy=r\,dr\,d\varphi`,2,12,1],
 [10,'Как измерить множество?','Мера приписывает размер измеримым множествам. Интеграл индикатора возвращает меру той области, где функция равна единице.',String.raw`\int \mathbf1_A\,d\mu=\mu(A)`,3,10,0],
@@ -71,7 +71,7 @@ function surface(){
  input.oninput=()=>{t=+input.value*Math.PI/180;paint();root.querySelector('output').value=input.value+'°'}
 }
 function home(small){
- root.innerHTML=top(small)+'<div class="hero"><section><h1 aria-label="Математический анализ">'+pixel('математический')+pixel('анализ')+'</h1><p>'+(small?'Как связаны работа вдоль контура<br>и поток через поверхность?':'Вдоль одной оси — минимум, вдоль другой — максимум.<br>Что происходит в начале координат?')+'</p><nav>'+(small?[['areas','Суть курса'],['atlas','Карта'],['editor','Редактор 3D'],['bank','Банк задач']].map(([r,n])=>link(r,n)).join(''):names.map((n,i)=>link('work/'+(i+1)+'/1',n)).join(''))+'</nav></section><figure><canvas aria-label="Седловая поверхность с двумя выделенными сечениями"></canvas><figcaption><a href="#work/2/25">Седловая точка ↗</a><label>φ <input aria-label="Угол поворота сетки" type="range" min="-30" max="30" value="14"><output>14°</output></label></figcaption></figure></div><footer>'+(small?'Интегралы и теория поля': 'С. В. Шапошников　/　Мехмат МГУ')+(small?'<a href="#work/4/1">К четвертой части ↗</a>':'<a href="#'+last()+'">'+(localStorage.getItem('ma-last')?'Продолжить':'Начать с первой лекции')+' →</a>')+'</footer>'
+ root.innerHTML=top(small)+'<div class="hero"><section><h1 aria-label="Математический анализ">'+pixel('математический')+pixel('анализ')+'</h1><p>'+(small?'Как связаны работа вдоль контура<br>и поток через поверхность?':'Вдоль одной оси — минимум, вдоль другой — максимум.<br>Что происходит в начале координат?')+'</p><nav>'+(small?[['areas','Суть курса'],['atlas','Карта'],['editor','Редактор 3D'],['bank','Банк задач']].map(([r,n])=>link(r,n)).join(''):names.map((n,i)=>link('work/'+(i+1)+'/1',n)).join('')+link('full/routes/1','Карта курса'))+'</nav></section><figure><canvas aria-label="Седловая поверхность с двумя выделенными сечениями"></canvas><figcaption><a href="#work/2/25">Седловая точка ↗</a><label>φ <input aria-label="Угол поворота сетки" type="range" min="-30" max="30" value="14"><output>14°</output></label></figcaption></figure></div><footer>'+(small?'Интегралы и теория поля': 'С. В. Шапошников　/　Мехмат МГУ')+(small?'<a href="#work/4/1">К четвертой части ↗</a>':'<a href="#'+last()+'">'+(localStorage.getItem('ma-last')?'Продолжить':'Начать с первой лекции')+' →</a>')+'</footer>'
  surface()
 }
 function top(small){
@@ -130,15 +130,18 @@ function filter(){
  const q=norm(search.value.trim())
  list.innerHTML=titles.map((part,z)=>{
   const items=part.map((name,m)=>{
-   const address=toLecture(z+1,m+1)
-   if(!norm([name,(z+1)+'.'+(m+1),names[z],pad(m+1)].join(' ')).includes(q))return ''
+   const address=(selectOnMap?'#full/node/':'#work/')+(z+1)+'/'+(m+1)
+   if(!norm([name,AnalysisUnits[z+1][m][0],AnalysisUnits[z+1][m][6],(z+1)+'.'+(m+1),names[z],pad(m+1)].join(' ')).includes(q))return ''
    return '<a href="'+address+'"'+(address===location.hash?' aria-current="page"':'')+'><b>'+pad(m+1)+'</b>'+name+'</a>'
   }).join('')
   return items?'<h3>'+pad(z+1)+' · '+names[z]+'</h3>'+items:''
  }).join('')||'<p>Нет совпадений</p>'
  list.scrollTop=0
 }
-function openList(){
+let selectOnMap=false
+function openList(onMap=false){
+ selectOnMap=onMap
+ $('lecture-title').textContent=onMap?'Найти на карте':'Все лекции'
  search.value='';filter();contents.showModal()
  search.focus({preventScroll:true})
  const selected=list.querySelector('[aria-current]')
@@ -147,19 +150,35 @@ function openList(){
 search.oninput=filter
 contents.onkeydown=e=>e.stopPropagation()
 contents.onclick=e=>{if(e.target===contents||e.target.closest('a,button'))contents.close()}
-const values=new Map()
-function figure(part,start){
- const key=part+'/'+start,model=LectureFigures.figures[key]
- const range=$('adjust'),output=$('measure'),drawing=$('drawing')
+const values=new Map(), drafts=new Map()
+const escapeHTML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const inline=s=>String(s).split('$').map((x,i)=>i%2?katex.renderToString(x,{strict:'ignore'}):escapeHTML(x)).join('')
+const formulaHTML=s=>katex.renderToString(s,{displayMode:true,strict:'ignore'})
+const titleOf=key=>{const [a,b]=key.split('/');return titles[a-1][b-1]}
+const courseMap=AnalysisAtlas({names,titles,groups,themes,inline,escapeHTML,icon,openList,last})
+const originalSheet=$('sheet-mode').onclick
+$('sheet-mode').onclick=()=>{
+ if(!workMode)return originalSheet()
+ if(location.hash.startsWith('#full/'))return
+ location.hash=courseMap.lastPage||'full/routes/1'
+}
+function figure(key,host){
+ const model=LectureFigures.figures[key]
+ const range=host.querySelector('input'),output=host.querySelector('output'),drawing=host.querySelector('.unit-view')
  Object.assign(range,{min:model.min,max:model.max,step:model.step,value:values.get(key)??model.value})
  function update(){
   const v=Number(range.value)
-  values.set(key,v);output.value=LectureFigures.fmt(v)
-  drawing.innerHTML='<svg class="drawing" viewBox="0 0 460 292" role="img" aria-label="'+model.title+'" stroke-linecap="round" stroke-linejoin="round">'+model.draw(v)+'</svg>'
+  values.set(key,v);output.value=LectureFigures.fmt(v,5)
+  drawing.innerHTML='<svg class="drawing" viewBox="0 0 460 292" role="img" aria-label="'+escapeHTML(model.title)+'" stroke-linecap="round" stroke-linejoin="round">'+model.draw(v)+'</svg>'
  }
  range.oninput=update
- for(const b of chapter.querySelectorAll('[data-end]'))b.onclick=()=>{range.value=range[b.dataset.end];update()}
+ for(const b of host.querySelectorAll('[data-end]'))b.onclick=()=>{range.value=range[b.dataset.end];update()}
  update()
+}
+function demo(key,id){
+ const m=LectureFigures.figures[key]
+ return '<div class="demonstration" id="demo-'+id+'"><div class="unit-view" '+(id==='main'?'id="drawing"':'')+'></div><div class="adjust"><div class="readout"><label for="'+id+'-slider">'+m.name+'</label><output for="'+id+'-slider"></output></div>'+
+ '<input id="'+id+'-slider" type="range"><div class="limits"><button data-end="min">'+LectureFigures.fmt(m.min,5)+'</button><button data-end="max">'+LectureFigures.fmt(m.max,5)+'</button></div></div></div>'
 }
 function lesson(n,j){
  const i=n-1,a=titles[i],p=pages[i][j-1],g=groups[i].filter(x=>x[0]<=j).at(-1)
@@ -169,7 +188,10 @@ function lesson(n,j){
  const url='https://teach-in.ru/file/synopsis/pdf/calculus-shaposhnikov-part'+n+'-M'+(n===4?'':'-2')+'.pdf#page='+p
  const prev=j>1?[n,j-1]:i?[i,titles[i-1].length]:null,next=j<a.length?[n,j+1]:n<4?[n+1,1]:null
  localStorage.setItem('ma-last','work/'+n+'/'+j)
- const model=LectureFigures.figures[n+'/'+start]
+ const id=n+'/'+j,model='u'+id,topic=n+'/'+start
+ const [question,problem,hint,first,second,third,formulaUnit,transfer,options,correct,explain,related,reason]=AnalysisUnits[n][j-1]
+ if(!drafts.has(id))drafts.set(id,{})
+ const s=drafts.get(id)
  const external=(url,name)=>'<a target="_blank" rel="noopener" href="'+url+'">'+name+' ↗</a>'
  const active=groups[i].indexOf(g)
  steps.setAttribute('aria-label','Части курса математического анализа')
@@ -179,21 +201,49 @@ function lesson(n,j){
   return '<button data-lecture="'+first+'" aria-pressed="'+(z===active)+'"><svg aria-hidden="true" viewBox="0 0 42 34" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg><span>'+name+'</span></button>'
  }).join('')
  const span=start===end?'Лекция '+pad(start):'Лекции '+pad(start)+'–'+pad(end)
- const extra=n===4?'<details class="derivation" open><summary>Весь курс «топить в речке»</summary><nav>'+river.map(([h,l])=>link(h,l)).join('')+link('atlas','Карта')+link('editor','3D')+link('bank','Банк задач')+'</nav></details>':''
+ const extra=n===4?'<details class="derivation"><summary>Весь курс «топить в речке»</summary><nav>'+river.map(([h,l])=>link(h,l)).join('')+link('atlas','Карта')+link('editor','3D')+link('bank','Банк задач')+'</nav></details>':''
+ const unitRow=a.slice(start-1,end).map((name,m)=>'<a href="'+toLecture(n,start+m)+'" title="'+name+'" aria-label="'+pad(start+m)+' · '+name+'" '+(start+m===j?'aria-current="page"':'')+'>'+pad(start+m)+'</a>').join('')
+ const mapHref='#full/node/'+id
  chapter.dataset.stage='work'
- chapter.innerHTML='<div class="question"><div class="lecture-heading"><h2>'+head.replace(/\?$/,'<span class="punctuation">?</span>')+'</h2><button id="all-lectures" aria-haspopup="dialog">'+icon('book')+'Все лекции</button></div><p>'+body+'</p></div>'+
+ chapter.innerHTML='<div class="question"><div class="lecture-heading"><h2>'+inline(question).replace(/\?$/,'<span class="punctuation">?</span>')+'</h2><button id="all-lectures" aria-haspopup="dialog">'+icon('book')+'Все лекции</button></div><p>'+inline(problem)+'</p></div>'+
  '<div class="objects" role="group" aria-label="Темы части" style="--n:'+groups[i].length+'">'+tabs+'</div>'+
- '<div class="plate"><div class="demonstration"><div id="drawing"></div><div class="adjust">'+
- '<div class="readout"><label for="adjust">'+model.name+'</label><output id="measure" for="adjust"></output></div>'+
- '<input id="adjust" type="range"><div class="limits"><button data-end="min">'+LectureFigures.fmt(model.min)+'</button><button data-end="max">'+LectureFigures.fmt(model.max)+'</button></div></div></div>'+
- '<div class="calculus activity"><div class="lecture-number">Часть '+n+' · Лекция '+pad(j)+' из '+a.length+'</div><h3>'+a[j-1]+'</h3>'+
- '<div class="cm lecture-eq">'+katex.renderToString(formula,{displayMode:true,strict:'ignore'})+'</div>'+
+ '<div class="plate">'+demo(model,'main')+'<div class="calculus activity"><div class="lecture-number">Часть '+n+' · Лекция '+pad(j)+' из '+a.length+'</div><h3>'+a[j-1]+'</h3>'+
+ '<p>'+inline(LectureFigures.figures[model].prompt)+'</p>'+
+ '<div id="trial"><div class="trial-actions"><button class="submit" id="unit-show">Разобрать по шагам</button><button type="button" id="unit-hint" aria-controls="hint" aria-expanded="false">Подсказка</button></div></div>'+
+ '<p id="hint" hidden>'+inline(hint)+'</p>'+
+ '<nav class="unit-pages" aria-label="Лекции по этой теме">'+unitRow+'</nav></div></div>'+
+ '<details class="derivation" id="unit-solution"><summary>Разбор и формулы<span>'+a[j-1]+'</span></summary>'+
+ '<div class="deduction"><div><h3>С чего начать</h3><p>'+inline(first)+'</p><p>'+inline(second)+'</p></div><div class="calculus"><div class="cm lecture-eq">'+formulaHTML(formulaUnit)+'</div><p>'+inline(third)+'</p></div></div></details>'+
+ '<section class="retry"><h3>Проверьте себя</h3><p>'+inline(transfer)+'</p>'+
+ '<div class="unit-options" role="group" aria-label="Ответы">'+options.map((o,k)=>'<button data-answer="'+k+'">'+inline(o)+'</button>').join('')+'</div>'+
+ '<p class="unit-response" role="status"></p><details class="draft"><summary>Записать свой ответ</summary><label>Как вы рассуждали?<textarea maxlength="2400" rows="2" placeholder="Запишите ход решения"></textarea></label><small>Запись останется до перезагрузки страницы.</small></details>'+
+ '<details id="unit-check"><summary>Сверить рассуждение</summary><p>'+inline(explain)+'</p></details></section>'+
+ '<div class="unit-bridge"><div><p>'+inline(reason)+'</p>'+link('work/'+related,titleOf(related))+'</div><a class="unit-locate" href="'+mapHref+'">'+icon('map')+'Показать на карте</a></div>'+
+ '<details class="derivation" id="topic-demo"><summary>Опыт по теме<span>'+span+'</span></summary><div class="plate">'+demo(topic,'group')+'<div class="calculus"><h3>'+head+'</h3><p>'+body+'</p><div class="cm lecture-eq">'+formulaHTML(formula)+'</div></div></div><nav>'+link('work/'+to+'/'+k,titles[to-1][k-1])+(r!=null?link(river[r][0],'Интегралы и теория поля · '+river[r][1]):'')+'</nav></details>'+extra+
  '<div class="lecture-links">'+external(url,(n===1?'Конспект M-2':'Конспект')+' · с. '+p)+external('https://teach-in.ru/course/calculus-shaposhnikov-part'+n,'Видеокурс')+(n===1?external(original,'Первоисточник · M28'):'')+'</div>'+
- '<nav class="lecture-turn" aria-label="Переход между лекциями"><a href="'+(prev?toLecture(...prev):'#home')+'">'+(prev?'← Назад':'← Главная')+'</a><a href="'+(next?toLecture(...next):'#river')+'">'+(next?'Дальше →':'К практике →')+'</a></nav></div></div>'+
- '<details class="derivation" open><summary>Связь тем<span>'+span+'</span></summary><nav>'+link('work/'+to+'/'+k,titles[to-1][k-1])+(r!=null?link(river[r][0],'Интегралы и теория поля · '+river[r][1]):'')+'</nav></details>'+extra+
+ '<nav class="lecture-turn" aria-label="Переход между лекциями"><a href="'+(prev?toLecture(...prev):'#home')+'">'+(prev?'← Назад':'← Главная')+'</a><a href="'+(next?toLecture(...next):'#river')+'">'+(next?'Дальше →':'К практике →')+'</a></nav>'+
  '<div class="lecture-credit"><span>С. В. Шапошников · Мехмат МГУ<br>Студенческие конспекты Teach-in · Названия тем сокращены</span><a href="#river">топить в речке ↗</a></div>'
- $('all-lectures').onclick=openList
- figure(n,start)
+ $('all-lectures').onclick=()=>openList()
+ const solution=$('unit-solution'),check=$('unit-check'),draft=chapter.querySelector('textarea')
+ draft.value=s.draft||''
+ draft.oninput=()=>s.draft=draft.value
+ solution.open=!!s.solution
+ solution.ontoggle=()=>s.solution=solution.open
+ $('unit-show').onclick=()=>{solution.open=true;solution.scrollIntoView({block:'start'});solution.querySelector('summary').focus({preventScroll:true})}
+ $('unit-hint').onclick=()=>{$('hint').hidden=!$('hint').hidden;$('unit-hint').setAttribute('aria-expanded',!$('hint').hidden)}
+ const answers=chapter.querySelectorAll('[data-answer]')
+ function choose(v){
+  s.answer=v
+  answers.forEach((b,k)=>b.setAttribute('aria-pressed',v===k))
+  const el=chapter.querySelector('.unit-response')
+  el.classList.toggle('correct',v===correct)
+  el.innerHTML=v===correct?'Верно. '+inline(explain):'Попробуйте ещё раз. Сравните условия двух задач или откройте «Сверить рассуждение».'
+  if(v===correct)courseMap.complete(id)
+ }
+ answers.forEach((b,k)=>b.onclick=()=>{check.open=false;choose(k)})
+ if(s.answer!==undefined)choose(s.answer)
+ figure(model,$('demo-main'))
+ figure(topic,$('demo-group'))
  $('lesson-scroll').scrollTop=0
  const current=steps.children[i]
  steps.scrollLeft=current.offsetLeft-(steps.clientWidth-current.clientWidth)/2
@@ -211,6 +261,19 @@ chapter.addEventListener('click',e=>{
 function show(){
  const route=location.hash.slice(1),[,n,j]=route.split('/')
  if(contents.open)contents.close()
+ const onMap=route.startsWith('full/')
+ document.body.classList.toggle('analysis-map',onMap)
+ const full=onMap||route.startsWith('work/')
+ document.body.classList.toggle('analysis-mode',full)
+ if(onMap){
+  workMode=true
+  root.close()
+  $('sheet-mode').setAttribute('aria-pressed',true)
+  $('study-mode').setAttribute('aria-pressed',false)
+  document.title='Карта курса · Математический анализ'
+  courseMap.show(route)
+  return
+ }
  if(route&&!/^(home|river|work\/\d+\/\d+)$/.test(route)){
   if(river.some(([h])=>h===route))workMode=false
   root.close();document.title='Интегралы и теория поля · Нейрокарта';return
@@ -231,5 +294,26 @@ root.oncancel=e=>{e.preventDefault();location.hash='areas'}
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!e.defaultPrevented&&location.hash.startsWith('#work/')&&!document.querySelector('dialog[open],.hb-open')&&$('results').hidden&&$('extras-list').hidden&&!e.target.matches('input,textarea'))location.hash='home'
 })
+const fullLink=document.createElement('a')
+fullLink.href='#full/sheet'
+fullLink.id='full-sheet-link'
+fullLink.innerHTML=icon('map')+'Карта всего курса <small>А0</small>'
+$('extras-list').prepend(fullLink)
+const unitFind=document.createElement('button')
+unitFind.id='analysis-find'
+unitFind.setAttribute('aria-label','Поиск по лекциям')
+unitFind.innerHTML=icon('magnify')+'<span>Поиск по лекциям</span>'
+$('finder').before(unitFind)
+const scan=document.createElement('button')
+scan.id='analysis-photo'
+scan.setAttribute('aria-label','Распознать задачу по фото')
+scan.innerHTML=icon('camera')
+scan.onclick=()=>$('camera-search').click()
+unitFind.after(scan)
+unitFind.onclick=()=>openList(location.hash.startsWith('#full/'))
+document.addEventListener('keydown',e=>{
+ if(!document.body.classList.contains('analysis-mode')||document.querySelector('dialog[open]')||e.target.matches('input,textarea,[contenteditable]')||document.body.matches('.studio,.bank-on'))return
+ if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.code==='KeyK')){e.preventDefault();e.stopImmediatePropagation();unitFind.click()}
+},true)
 addEventListener('hashchange',show);show()
 })()

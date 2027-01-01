@@ -309,7 +309,7 @@ window.addEventListener('atlas-choice',e=>{
 $('shortcuts').querySelector('[data-view="final"]').addEventListener('click',()=>page=4);
 function initialize(){
  const hashValue=location.hash.slice(1);
- if(/^work\/\d+\/\d+$/.test(hashValue)){setMode(true);return}
+ if(/^work\/\d+\/\d+$/.test(hashValue)||hashValue.startsWith('full/')){setMode(true);return}
  if(/^(editor$|sections$|example=|plot=)/.test(hashValue))return;
  if(hashValue==='atlas'){sheet();return}
  const i=chaptersById.indexOf(hashValue);page=i<0?0:i;
