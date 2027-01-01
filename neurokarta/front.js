@@ -71,7 +71,7 @@ function surface(){
  input.oninput=()=>{t=+input.value*Math.PI/180;paint();root.querySelector('output').value=input.value+'°'}
 }
 function home(small){
- root.innerHTML=top(small)+'<div class="hero"><section><h1 aria-label="Математический анализ">'+pixel('математический')+pixel('анализ')+'</h1><p>'+(small?'Как связаны работа вдоль контура<br>и поток через поверхность?':'Вдоль одной оси — минимум, вдоль другой — максимум.<br>Что происходит в начале координат?')+'</p><nav>'+(small?[['areas','Суть курса'],['atlas','Карта'],['editor','Редактор 3D'],['bank','Банк задач']].map(([r,n])=>link(r,n)).join(''):names.map((n,i)=>link('work/'+(i+1)+'/1',n)).join('')+link('full/routes/1','Карта курса'))+'</nav></section><figure><canvas aria-label="Седловая поверхность с двумя выделенными сечениями"></canvas><figcaption><a href="#work/2/25">Седловая точка ↗</a><label>φ <input aria-label="Угол поворота сетки" type="range" min="-30" max="30" value="14"><output>14°</output></label></figcaption></figure></div><footer>'+(small?'Интегралы и теория поля': 'С. В. Шапошников　/　Мехмат МГУ')+(small?'<a href="#work/4/1">К четвертой части ↗</a>':'<a href="#'+last()+'">'+(localStorage.getItem('ma-last')?'Продолжить':'Начать с первой лекции')+' →</a>')+'</footer>'
+ root.innerHTML=top(small)+'<div class="hero"><section><h1 aria-label="Математический анализ">'+pixel('математический')+pixel('анализ')+'</h1><p>'+(small?'Как связаны работа вдоль контура<br>и поток через поверхность?':'Вдоль одной оси — минимум, вдоль другой — максимум.<br>Что происходит в начале координат?')+'</p><nav>'+(small?[['areas','Суть курса'],['atlas','Карта'],['editor','Редактор 3D'],['bank','Банк задач']].map(([r,n])=>link(r,n)).join(''):names.map((n,i)=>link('work/'+(i+1)+'/1',n)).join('')+link('full/sheet','Карта курса'))+'</nav></section><figure><canvas aria-label="Седловая поверхность с двумя выделенными сечениями"></canvas><figcaption><a href="#work/2/25">Седловая точка ↗</a><label>φ <input aria-label="Угол поворота сетки" type="range" min="-30" max="30" value="14"><output>14°</output></label></figcaption></figure></div><footer>'+(small?'Интегралы и теория поля': 'С. В. Шапошников　/　Мехмат МГУ')+(small?'<a href="#work/4/1">К четвертой части ↗</a>':'<a href="#'+last()+'">'+(localStorage.getItem('ma-last')?'Продолжить':'Начать с первой лекции')+' →</a>')+'</footer>'
  surface()
 }
 function top(small){
@@ -160,7 +160,7 @@ const originalSheet=$('sheet-mode').onclick
 $('sheet-mode').onclick=()=>{
  if(!workMode)return originalSheet()
  if(location.hash.startsWith('#full/'))return
- location.hash=courseMap.lastPage||'full/routes/1'
+ location.hash=courseMap.lastPage||'full/sheet'
 }
 function figure(key,host){
  const model=LectureFigures.figures[key]

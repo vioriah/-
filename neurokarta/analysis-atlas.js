@@ -1,30 +1,26 @@
-// Four regions on a landscape A0 sheet. Lecture keys are stable across both views.
+// One mathematical network, three ways of reading it: sheet, tasks and topic index.
 window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,openList,last})=>{
  const $=id=>document.getElementById(id),map=document.createElement('section')
  map.id='analysis-atlas'
  map.setAttribute('aria-label','Карта всех лекций')
  $('lesson').append(map)
  const colors=['#204ad6','#644497','#a84a17','#196666']
- const W=4480,H=3168,B=464,T=134,dx=532,dy=168
- const nodes=new Map(),links=[],routes=AnalysisRoutes
+ const routes=AnalysisRoutes,nodes=new Map()
+ const {W,H,B,T,places,edges:links,neighbours,other,pair,reading,find,sketch}=AnalysisNetwork(AnalysisUnits,routes)
+ let chains=[],part=-1
  const pad=x=>String(x).padStart(2,'0')
  const attr=(v)=>' aria-pressed="'+Boolean(v)+'"'
  const math=s=>katex.renderToString(s,{strict:'ignore',throwOnError:true})
  const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('an-'+key))??fallback}catch{return fallback}}
  const store=(key,value)=>{try{localStorage.setItem('an-'+key,JSON.stringify(value))}catch{}}
  const done=new Set(load('done',[])),saved=new Set(load('schema',[])),notes=load('notes',{})
+ const proposals=new Set(load('proposals',[]))
  const addr=(n,j)=>n+'/'+j
- const corners=i=>[50+i%2*2220,46+Math.floor(i/2)*1556]
- titles.forEach((part,i)=>{
-  const [ox,oy]=corners(i),rows=Math.ceil(part.length/4)
-  part.forEach((title,z)=>{
-   const col=Math.floor(z/rows),row=col%2?rows-1-z%rows:z%rows,group=groups[i].findLastIndex(g=>g[0]<=z+1)
-   const id=addr(i+1,z+1),unit=AnalysisUnits[i+1][z]
-   const x=ox+42+col*dx,y=oy+131+row*dy
-   nodes.set(id,{id,i,z,title,unit,x,y,col,row,group,code:(i+1)+'.'+pad(z+1),color:colors[i]})
-   links.push({a:id,b:unit[11],why:unit[12]})
-  })
- })
+ titles.forEach((part,i)=>part.forEach((title,z)=>{
+  const group=groups[i].findLastIndex(g=>g[0]<=z+1),id=addr(i+1,z+1)
+  nodes.set(id,{id,i,z,title,unit:AnalysisUnits[i+1][z],...places.get(id),group,code:(i+1)+'.'+pad(z+1),color:colors[i]})
+ }))
+ for(const id of saved)if(!nodes.has(id))saved.delete(id)
  const node=id=>nodes.get(id),title=id=>node(id).title,formula=id=>node(id).unit[6]
  const term=(id,extra='')=>'<button class="am-term '+extra+'" data-node="'+id+'"><b>'+node(id).code+'</b> '+esc(title(id))+'</button>'
  const iconFor=(i,g)=>'<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 42 34"><path d="'+themes[i][g][1]+'"/></svg>'
@@ -34,10 +30,11 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
  const api={show,lastPage:'',complete(id){done.add(id);store('done',[...done])}}
  const goto=s=>{if(location.hash==='#full/'+s)show('full/'+s);else location.hash='full/'+s}
  const nav=(dest,label,pressed)=>'<button data-go="'+dest+'"'+attr(pressed)+'>'+label+'</button>'
- const partJump=i=>'<button data-part-zone="'+i+'" style="--sector:'+colors[i]+'"><i></i>'+['Предел','Пространства','Ряды','Мера и формы'][i]+'</button>'
+ const partJump=i=>'<button data-part-zone="'+i+'"'+attr(part===i)+' style="--sector:'+colors[i]+'"><i></i>'+['Предел','Пространства','Ряды','Мера и формы'][i]+'</button>'
  function show(s){
   dispose()
   const [,mode,n,j]=s.split('/')
+  chains=[];part=mode==='part'&&names[n-1]?n-1:-1;emphasis=false
   api.lastPage=s
   view=mode==='routes'?'routes':mode==='plan'?'plan':'sheet'
   if(view==='routes')routeNo=routes[n-1]?n-1:0
@@ -50,14 +47,14 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
    routeNo=Math.max(0,routes.findIndex(r=>r.top===path[0]&&r.end===path.at(-1)))
   }
   const guided=view==='routes'
-  map.innerHTML='<div class="am-nav"><div class="map-switch">'+nav('routes/'+(routeNo+1),'Маршруты',guided)+nav('plan','Вся карта',!guided)+'</div><nav aria-label="'+(guided?'Задачи на карте':'Части курса')+'">'+(guided?routes.map((r,i)=>nav('routes/'+(i+1),r.name,i===routeNo)).join(''):names.map((_,i)=>partJump(i)).join(''))+'</nav></div>'+
-    (guided?'<div id="am-routes"></div>':'<div class="am-tools"><div class="map-switch">'+nav('plan','Общий план',view==='plan')+nav('sheet','Лист А0',view==='sheet')+'</div><button data-go="scheme"'+attr(build)+'>'+icon('map')+'Связи <b id="am-count">'+saved.size+'</b></button><button data-print>'+icon('doc')+'Печать А0</button></div><div class="am-body"><div id="am-chart"></div><aside id="am-side" hidden></aside></div>')
+  map.innerHTML='<div class="am-nav"><div class="map-switch">'+nav('routes/'+(routeNo+1),'Маршруты',guided)+nav('sheet','Вся карта',!guided)+'</div><nav aria-label="'+(guided?'Задачи на карте':'Части курса')+'">'+(guided?routes.map((r,i)=>nav('routes/'+(i+1),r.name,i===routeNo)).join(''):names.map((_,i)=>partJump(i)).join(''))+'</nav></div>'+
+    (guided?'<div id="am-routes"></div>':'<div class="am-tools"><div class="map-switch">'+nav('sheet','Лист А0',view==='sheet')+nav('plan','Общий план',view==='plan')+'</div><button data-go="between"'+attr(mode==='between')+'>Найти путь</button><button data-go="scheme"'+attr(build)+'>'+icon('map')+'Связи <b id="am-count">'+saved.size+'</b></button><button data-print>'+icon('doc')+'Печать</button></div><div class="am-body"><div id="am-chart"></div><aside id="am-side" hidden></aside></div>')
   if(guided){
    const curr=map.querySelector('.am-nav nav [aria-pressed=true]')
    curr.parentNode.scrollLeft=curr.offsetLeft-curr.parentNode.offsetLeft-(curr.parentNode.clientWidth-curr.clientWidth)/2
    AnalysisRoutePanel($('am-routes'),routeNo,{title,formula,inline,showPath(ids){path=ids;store('path',ids);goto('path')}})
   }else if(view==='plan')overview()
-  else sheet(mode,n)
+  else sheet(mode,s.split('/').slice(2))
  }
  function overview(){
   const v=node(active)
@@ -77,141 +74,267 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   const key=a+'>'+b
   return '<label class="am-caption"><span>'+node(a).code+' → '+node(b).code+' · Подпись связи</span><textarea rows="3" maxlength="400" data-caption="'+key+'" placeholder="'+esc(why)+'">'+esc(notes[key]||why)+'</textarea></label>'
  }
+ function leg(a,b,task=0){
+  const e=pair(a,b)
+  if(!e)return ''
+  const w=e.ways.find(t=>task&&t.task===task&&t.a===a)||reading(e,a)
+  return '<button class="am-step" data-go="link/'+a+'/'+b+'">'+(w.a===a?'→ ':'← ')+esc(notes[w.a+'>'+w.b]||w.label)+'</button>'
+ }
+ function choices(id,items){
+  return items.map(e=>{
+   const b=other(e,id)
+   return '<div class="am-neighbor" style="--sector:'+node(b).color+'">'+leg(id,b)+term(b)+'</div>'
+  }).join('')
+ }
  function inspect(id){
-  const {unit:u,code,i,z}=node(id),related=u[11]
-  const into=links.filter(l=>l.b===id&&l.a!==related)
+  const {unit:u,code,i,z}=node(id),group=neighbours.get(id)
   const course=routes.map((r,k)=>[r,k]).filter(([r])=>[r.top,...r.lanes.flat(),r.end].includes(id))
   side('<small>Лекция '+code+(done.has(id)?' · Проверена ✓':'')+'</small><h3>'+title(id)+'</h3><div class="am-eq">'+math(u[6])+'</div><p>'+inline(u[0])+'</p>'+
-  '<div class="am-acts"><a class="am-primary" href="#work/'+id+'">Открыть разбор ↗</a><button data-save="'+id+'">'+(saved.has(id)?'Убрать из схемы':'В схему')+'</button></div>'+
-  '<h4>Связь тем</h4>'+term(related)+'<p>'+inline(u[12])+'</p><button class="am-text" data-pair="'+id+'">Добавить обе лекции в схему</button>'+
-  (into.length?'<h4>К этой лекции ведут</h4>'+into.map(({a})=>term(a)).join(''):'')+
-  (course.length?'<h4>Маршруты с этой лекцией</h4>'+course.map(([r,k])=>'<button class="am-text" data-go="routes/'+(k+1)+'">'+r.name+' →</button>').join(''):'')+
-  '<h4>Рядом по программе</h4>'+[z,z+2].filter(j=>titles[i][j-1]).map(j=>term(addr(i+1,j))).join(''))
+   '<div class="am-acts"><a class="am-primary" href="#work/'+id+'">Открыть разбор ↗</a><button data-save="'+id+'">'+(saved.has(id)?'Убрать из схемы':'В схему')+'</button></div>'+
+   '<button class="am-text" data-go="between/'+id+'">Найти путь отсюда →</button>'+
+   '<h4>Как связаны эти темы?</h4>'+leg(id,u[11])+term(u[11])+'<p>'+inline(u[12])+'</p><button class="am-text" data-pair="'+id+'">Добавить обе лекции в схему</button>'+
+   [true,false].map(flag=>{
+    const items=group.filter(e=>e.cross===flag&&other(e,id)!==u[11])
+    return items.length?'<h4>'+(flag?'В других частях курса':'В этой части')+'</h4>'+choices(id,items):''
+   }).join('')+
+   (course.length?'<h4>Маршруты с этой лекцией</h4>'+course.map(([r,k])=>'<button class="am-text" data-go="routes/'+(k+1)+'">'+r.name+' →</button>').join(''):'')+
+   '<h4>Рядом по программе</h4>'+[z,z+2].filter(j=>titles[i][j-1]).map(j=>term(addr(i+1,j))).join(''))
+ }
+ function connection(a,b){
+  const e=pair(a,b)
+  side('<small>'+(e.cross?'Связь между частями':'Связь тем')+'</small><h3>'+node(a).short+' и '+node(b).short+'</h3>'+
+   e.ways.map(w=>'<div class="am-way">'+term(w.a)+'<b>↓ '+esc(w.label)+'</b>'+term(w.b)+'<p>'+inline(w.why)+'</p>'+
+    (w.task?'<button data-go="routes/'+w.task+'" class="am-text">Открыть задачу →</button>':'')+'</div>').join('')+
+   '<button class="am-primary" data-keep>Добавить в схему</button><button class="am-text" data-go="between/'+a+'/'+b+'/'+a+'">Найти обходной путь →</button>')
+ }
+ const trails=[
+  {name:'Почему здесь якобиан?',text:'С одной стороны, замените гладкое отображение вблизи точки его линейной частью. С другой — разбейте область на малые ячейки. Где встретятся эти два действия?',chains:[['1/21','2/12','2/13','4/6'],['2/20','4/1','4/6']],answer:'Линейное отображение превращает единичный куб в параллелепипед объёма |det DF|. Этот множитель и нужен в интеграле при замене координат.'},
+  {name:'Куда исчезла единица?',text:'На [0, 1] возьмите функцию высоты n на интервале (0, 1/n) и ноль вне него. В каждой точке предел равен нулю. Можно ли перенести предел под интеграл?',chains:[['1/7','3/10','4/2'],['2/21','3/10','4/2','4/15']],answer:'Площадь каждого прямоугольника равна 1, а интеграл предела равен 0. Сходимость неравномерна. Общей интегрируемой мажоранты тоже нет. Проверьте, где нужна оценка ошибки сразу по всем точкам.'}
+ ]
+ const examples=()=>trails.map((t,i)=>'<button class="am-text" data-go="case/'+(i+1)+'">'+t.name+' ↗</button>').join('')
+ function steps(ids,task=0,avoid=false){
+  return ids.map((id,j)=>(j?leg(ids[j-1],id,task):'')+term(id)+
+   (avoid&&j&&j<ids.length-1?'<button class="am-omit" data-go="between/'+ids[0]+'/'+ids.at(-1)+'/'+id+'">Обойти '+node(id).code+'</button>':'')).join('')
+ }
+ function study(t){
+  side('<small>Прочитайте карту</small><h3>'+t.name+'</h3><p>'+t.text+'</p>'+t.chains.map((ids,i)=>'<h4>Путь '+(i+1)+'</h4>'+steps(ids)).join('')+
+   '<details class="am-reveal"><summary>Проверить рассуждение</summary><p>'+t.answer+'</p></details><button data-keep class="am-primary">Добавить в схему</button>')
+ }
+ const select=(key,label,id)=>'<label class="am-choice">'+label+'<select id="am-'+key+'">'+names.map((name,i)=>'<optgroup label="'+(i+1)+'. '+esc(name)+'">'+titles[i].map((t,j)=>{
+  const k=addr(i+1,j+1)
+  return '<option value="'+k+'"'+(id===k?' selected':'')+'>'+node(k).code+' '+esc(t)+'</option>'
+ }).join('')+'</optgroup>').join('')+'</select></label>'
+ function between(a,b,avoid){
+  const alt=avoid===a
+  const chain=b&&a!==b?(alt?find(a,b,null,true):find(a,b,avoid)):[]
+  chains=chain.length?[chain]:[]
+  const msg=avoid?(alt?'Без прямого перехода':'В обход лекции '+node(avoid).code)+' · <button class="am-text" data-go="between/'+a+'/'+b+'">Сбросить</button>':''
+  side('<small>Связи по всему курсу</small><h3>Найти путь</h3>'+select('from','Откуда',a)+select('to','Куда',b||((a==='4/23')?'1/1':'4/23'))+
+   '<div class="am-acts"><button class="am-primary" data-search>Найти путь</button><button data-swap>Поменять местами</button></div>'+
+   (b?'<p>'+msg+'</p>'+(chain.length?'<h4>Кратчайший путь</h4><p>Стрелка показывает, в какую сторону читается пояснение. Нажмите на неё, чтобы увидеть обоснование.</p>'+steps(chain,0,true)+
+     (chain.length===2?'<button class="am-text" data-go="between/'+a+'/'+b+'/'+a+'">Найти обходной путь →</button>':'')+
+     '<button class="am-primary" data-keep>Добавить в схему</button>':'<p>'+(a===b?'Выберите две разные лекции.':'Без этого перехода путь не найден.')+'</p>'):'<p>Выберите две лекции из любых частей курса. Связи можно проходить в обоих направлениях.</p>')+
+   '<details class="am-reveal"><summary>Связать напрямую</summary><p>Сформулируйте переход между выбранными лекциями. Он останется в вашей схеме.</p><label class="am-caption"><span>Подпись стрелки</span><textarea id="am-proposal" maxlength="400" required rows="3"></textarea></label><button class="am-primary" data-connect>Добавить связь</button></details>'+
+   '<h4>Прочитайте карту</h4>'+examples())
+ }
+ function partPanel(i){
+  const list=links.filter(e=>e.cross&&[e.a,e.b].some(id=>node(id).i===i))
+  side('<small>Часть '+(i+1)+'</small><h3>'+names[i]+'</h3><p>Выделены переходы в другие части курса. Нажмите на линию или выберите пару.</p>'+
+   names.map((name,j)=>j===i?'':'<h4>'+name+'</h4>'+list.filter(e=>[e.a,e.b].some(id=>node(id).i===j)).map(e=>{
+    const w=e.ways[0]
+    return '<button class="am-step" data-go="link/'+e.a+'/'+e.b+'">'+node(w.a).code+' → '+node(w.b).code+' · '+esc(w.label)+'</button>'
+   }).join('')).join(''))
+ }
+ function customPairs(){
+  return [...proposals].map(key=>key.split('>')).filter(([a,b])=>a!==b&&saved.has(a)&&saved.has(b)&&!pair(a,b))
  }
  function schema(){
-  const pairs=links.filter(l=>saved.has(l.a)&&saved.has(l.b))
+  const pairs=links.filter(l=>saved.has(l.a)&&saved.has(l.b)).flatMap(e=>e.ways.filter((w,i,a)=>a.findIndex(v=>v.a===w.a)===i))
   side('<small>Схема связей</small><h3>Выбрано лекций · '+saved.size+'</h3>'+
+  '<button class="am-text" data-go="between">Связать любые две лекции →</button>'+
   (!saved.size?'<p>Нажмите на лекцию на листе и добавьте её с соседней темой. Или начните с готовой пары.</p><button class="am-primary" data-pair="'+active+'">Связать с темой «'+title(active)+'»</button>':
   '<div class="am-acts"><button class="am-primary" data-focus>Показать вместе</button><button class="am-delete" data-clear>удалить все</button></div>'+
   [...saved].map(id=>'<div class="am-row">'+term(id)+'<button data-save="'+id+'" aria-label="Убрать '+esc(title(id))+'">×</button></div>').join('')+
-  (pairs.length?'<h4>Подписи на карте</h4>'+pairs.map(l=>caption(l.a,l.b,l.why)).join(''):'<p>Добавьте связанную лекцию, чтобы подписать переход.</p>')+
+  customPairs().map(([a,b])=>caption(a,b,'Сформулируйте связь')+'<button class="am-omit" data-remove="'+a+'>'+b+'">Убрать стрелку</button>').join('')+
+  (pairs.length?'<h4>Подписи на карте</h4>'+pairs.map(l=>caption(l.a,l.b,l.why)).join(''):customPairs().length?'':'<p>Добавьте связанную лекцию, чтобы подписать переход.</p>')+
   '<button class="am-text" data-solo>'+ (emphasis?'Показать все лекции':'Выделить схему')+'</button>'))
  }
- // Bridges take the unoccupied rows at the end of each region.
- function bridges(i){
-  const [x,y]=corners(i)
-  const routesByPart=[
-   [['1/10','От условия Коши к сходимости ряда'],['1/21','От касательной к линейному приближению']],
-   [['2/13','От дифференциала к якобиану'],['2/20','От отрезка к разбиению куба']],
-   [['3/6','Как оценить массу бесконечной области?']],
-   [['4/10','Как не посчитать пересечение дважды?'],['4/2','Когда предел можно внести под интеграл?']]
-  ]
-  return routesByPart[i].map(([key,caption],z)=>{
-   const a=node(key),b=node(a.unit[11]),tall=i===2
-   const style='left:'+(x+(tall?1638:42+z*1064))+'px;top:'+(y+(tall?132:i===3?1176:1328))+'px;--sector:'+colors[i]
-   return '<button class="am-cross'+(tall?' am-tall':i===3?' am-wide':'')+'" data-node="'+a.id+'" style="'+style+'"><strong>'+caption+'</strong><span>'+iconFor(a.i,a.group)+' '+a.code+'<i></i><b style="color:'+b.color+'">'+b.code+'</b></span></button>'
-  }).join('')
+ // Fit each label independently at whole-sheet scale.
+ const pen=document.createElement('canvas').getContext('2d')
+ function compactName(short){
+  const words=short.split(' '),split=words.length>1&&short.length>9&&Math.min(...words.map(w=>w.length))>1
+  let parts=[short]
+  if(split){
+   let cutoff=1
+   for(let i=2;i<words.length;i++)if(Math.abs(2*words.slice(0,i).join(' ').length-short.length)<Math.abs(2*words.slice(0,cutoff).join(' ').length-short.length))cutoff=i
+   parts=[words.slice(0,cutoff).join(' '),words.slice(cutoff).join(' ')]
+  }
+  const size=split?50:62
+  pen.font='bold '+size+'px Arial'
+  const width=Math.max(...parts.map(t=>pen.measureText(t).width))
+  return '<em style="--cap:'+size+'px;--limit:'+Math.min(1,242/width)+'">'+parts.map(esc).join('<br>')+'</em>'
  }
+ const wireColor=e=>node(e.a).color
+ function marker(id,fill){
+  return '<marker id="'+id+'" orient="auto-start-reverse" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" refX="14" refY="7.5"><path d="M0 1L15 7.5L0 14Z" fill="'+fill+'"/></marker>'
+ }
+ function trace(e,focus=false){
+  const key=focus?'am-dir-f':'am-dir-'+node(e.a).i
+  const route=focus&&path.length&&e.ways.find(t=>t.task===routeNo+1)
+  return '<path d="'+(route&&route.a!==e.a?e.reverse:e.d)+'" marker-end="url(#'+key+')"'+(e.both&&!route?' marker-start="url(#'+key+')"':'')+'/>'
+ }
+ function label(e,custom=false){
+  const w=custom&&path.length&&e.ways.find(t=>t.task===routeNo+1)||e.ways[0]
+  const text=custom&&build?e.ways.map(r=>notes[r.a+'>'+r.b]).find(Boolean)||w.label:w.label
+  return '<button tabindex="-1" data-edge="'+e.idx+'" class="am-note'+(custom?' am-edit':'')+'" style="left:'+e.x+'px;top:'+e.y+'px;--sector:'+wireColor(e)+'">'+esc(text)+'</button>'
+ }
+ const sorted=[...links].sort((a,b)=>b.distance-a.distance)
  function template(){
   if(drawing)return drawing
-  const zone=names.map((name,i)=>{
-   const [x,y]=corners(i)
-   return '<div class="am-zone" style="--sector:'+colors[i]+';left:'+x+'px;top:'+y+'px"><strong>0'+(i+1)+'　'+name+'</strong><span>'+titles[i].length+' лекций</span></div>'
-  }).join('')
-  let trace='',boxes=''
-  for(const v of nodes.values()){
-   const {id,x,y,z,i,title,color,code,group}=v,b=node(addr(i+1,z+2))
-   if(b){
-    const vert=b.x===x,dir=b.y>y?1:-1
-    const ax=vert?x+B/2:x+B,ay=vert?y+(dir>0?T:0):y+T/2
-    trace+='<path d="M'+ax+' '+ay+(vert?' v'+dir*(dy-T-4):' h'+(dx-B-4))+'" stroke="'+color+'" stroke-width="4" marker-end="url(#am-arr)"/>'
-   }
-   boxes+='<button class="am-node" style="left:'+x+'px;top:'+y+'px;--sector:'+color+'" data-node="'+id+'" aria-label="'+code+' '+esc(title)+'"><b>'+code+'</b>'+iconFor(i,group)+'<strong>'+esc(title)+'</strong><span>'+math(v.unit[6])+'</span><small>↗ '+node(v.unit[11]).code+'</small></button>'
+  let lines='',boxes='',tags=''
+  const defs=colors.map((c,i)=>marker('am-dir-'+i,c)).join('')+marker('am-dir-f','#ae4414')
+  for(const e of sorted){
+   lines+='<g class="am-track '+(e.adjacent?'near':e.cross?'across':'far')+'" data-edge="'+e.idx+'" style="--sector:'+wireColor(e)+'">'+trace(e)+'<path class="am-hit" d="'+e.d+'"/></g>'
+   if(e.adjacent)tags+=label(e)
   }
-  drawing=zone+names.map((_,i)=>bridges(i)).join('')+'<svg class="am-wires" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs><marker id="am-arr" orient="auto" markerWidth="5" markerHeight="5" refX="4" refY="2.5"><path d="M0 0L5 2.5L0 5" fill="#584e77"/></marker></defs>'+trace+'<g class="am-lines"></g></svg>'+boxes+
-   '<div class="am-key">Математический анализ　 /　106 лекций　　 → порядок лекций　　 ↗ номер связанной лекции　　 ✓ самопроверка пройдена</div>'
+  for(const v of nodes.values()){
+   const {id,x,y,i,title,color,code,group,short,hub}=v
+   boxes+='<button class="am-node'+(hub?' hub':'')+'" style="left:'+x+'px;top:'+y+'px;--sector:'+color+'" data-node="'+id+'" aria-label="'+code+' '+esc(title)+'">'+compactName(short)+'<b>'+code+'</b>'+iconFor(i,group)+'<strong>'+esc(title)+'</strong><span>'+math(v.unit[6])+'</span></button>'
+  }
+  drawing='<div class="am-head"><b>Математический анализ</b>'+names.map((name,i)=>'<span style="color:'+colors[i]+'">'+(i+1)+'　'+esc(name)+'</span>').join('')+'</div>'+
+   '<svg class="am-wires" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs>'+defs+'</defs>'+lines+'<g class="am-lines"></g><g class="am-hover"></g></svg>'+tags+boxes+
+   '<div class="am-cases">'+examples()+'</div><div class="am-key">106 лекций　 /　'+links.length+' связей　　　→ прочитайте действие вдоль стрелки　　　↔ связь читается в обе стороны　　　■ узловая тема　　　✓ самопроверка пройдена</div>'
   return drawing
  }
- function fitMath(){
-  if(!poster?.isConnected)return
-  measure(poster)
- }
  function measure(root){
-  const spans=Array.from(root.querySelectorAll('.am-node>span'))
-  const sizes=spans.map(s=>Math.min(1,332/s.firstElementChild.offsetWidth,56/s.firstElementChild.offsetHeight))
-  spans.forEach((s,i)=>{if(sizes[i]<1)s.style.fontSize=24*sizes[i]+'px'})
+  const spans=[...root.querySelectorAll('.am-node>span')]
+  const sizes=spans.map(s=>Math.min(1,236/s.firstElementChild.offsetWidth,48/s.firstElementChild.offsetHeight))
+  spans.forEach((s,i)=>s.style.setProperty('--eq',sizes[i]))
+ }
+ function fitMath(){
+  if(!poster?.isConnected||poster.classList.contains('measured'))return
+  measure(poster);poster.classList.add('measured')
+ }
+ function lines(ids){
+  return ids.map(n=>'<path class="am-halo" d="'+links[n].d+'"/>'+trace(links[n],true)).join('')
  }
  function highlight(){
-  const ids=new Set(path.length?path:[...saved])
-  let lines='',bubbles=''
-  const drawn=new Set()
-  function connect(a,b,text,caption=false){
-   if(!node(a)||!node(b)||drawn.has(b+'>'+a))return
-   drawn.add(a+'>'+b)
-   const A=node(a),Z=node(b),d=Z.x>A.x?1:-1
-   const x=A.x+(d>0?B:0),y=A.y+T/2,u=Z.x+(A.x===Z.x?0:d>0?0:B),v=Z.y+T/2
-   const cx=x+25*d,ex=A.x===Z.x?cx:u-25*d,h=A.y+(v>y?T+16:-16)
-   lines+='<path d="M'+x+' '+y+' H'+cx+' V'+h+' H'+ex+' V'+v+' H'+u+'" fill="none" stroke="#c55319" stroke-width="7" stroke-linejoin="round" marker-end="url(#am-arr)"/>'
-   if(caption)bubbles+='<button data-go="scheme" class="am-note" title="'+esc(text)+'" style="left:'+A.x+'px;top:'+(A.y+T-4)+'px">'+esc(text)+'</button>'
+  const ids=new Set(),chosen=new Set(),n=part
+  function mark(e){if(!e)return;ids.add(e.a);ids.add(e.b);chosen.add(e.idx)}
+  if(picked){
+   ids.add(picked)
+   for(const e of neighbours.get(picked))mark(e)
+  }else if(chains.length){
+   for(const chain of chains)chain.slice(1).forEach((b,j)=>mark(pair(chain[j],b)))
+  }else if(n>=0){
+   for(const e of links)if(e.cross&&(node(e.a).i===n||node(e.b).i===n))mark(e)
+   for(const v of nodes.values())if(v.i===n)ids.add(v.id)
+  }else if(build){
+   for(const id of saved)ids.add(id)
+   for(const e of links)if(saved.has(e.a)&&saved.has(e.b))mark(e)
   }
-  if(path.length)path.slice(1).forEach((b,i)=>connect(path[i],b,''))
-  else for(const {a,b,why} of links){
-   const pair=saved.has(a)&&saved.has(b)
-   if(picked===a||picked===b||pair){
-    ids.add(a);ids.add(b)
-    connect(a,b,notes[a+'>'+b]||why,pair)
-   }
-  }
-  poster.querySelector('.am-lines').innerHTML=lines
-  poster.querySelectorAll('.am-note').forEach(b=>b.remove())
-  poster.insertAdjacentHTML('beforeend',bubbles)
+  const custom=build?customPairs().map(([a,b])=>sketch(a,b)):[]
+  poster.classList.toggle('am-focused',chosen.size+custom.length>0)
+  poster.querySelector('.am-lines').innerHTML=lines([...chosen])+custom.map(e=>trace(e,true)).join('')
+  poster.querySelectorAll('.am-edit').forEach(b=>b.remove())
+  for(const e of custom)poster.insertAdjacentHTML('beforeend','<button class="am-note am-edit" data-caption-jump="'+e.a+'>'+e.b+'" style="left:'+e.x+'px;top:'+e.y+'px">'+esc(notes[e.a+'>'+e.b]||'Подписать')+'</button>')
+  if(n<0)poster.insertAdjacentHTML('beforeend',[...chosen].map(i=>label(links[i],true)).join(''))
   for(const el of poster.querySelectorAll('.am-node')){
-   const id=el.dataset.node
-   el.classList.toggle('linked',ids.has(id));el.classList.toggle('completed',done.has(id))
-   el.classList.toggle('dim',!ids.has(id)&&!!ids.size&&(path.length>0||emphasis))
+   const id=el.dataset.node,on=ids.has(id)
+   el.classList.toggle('linked',on&&(n<0||node(id).i===n));el.classList.toggle('completed',done.has(id))
+   el.classList.toggle('dim',!on&&!!ids.size&&(!build||emphasis))
    el.setAttribute('aria-pressed',id===picked)
   }
   $('am-count').textContent=saved.size
+  return [...ids]
  }
- function minScale(){return Math.min((port.clientWidth-12)/W,(port.clientHeight-12)/H)}
+ function hint(target){
+  const id=target?.dataset.node,idx=target?.dataset.edge,e=links[idx]
+  const near=id?neighbours.get(id):e?[e]:[]
+  const ids=new Set(near.flatMap(l=>[l.a,l.b]))
+  const t=$('am-hint')
+  t.textContent=id?node(id).code+'　'+title(id):e?node(e.a).code+' '+node(e.a).short+' → '+e.ways[0].label.toLowerCase()+' → '+node(e.b).code+' '+node(e.b).short:''
+  t.hidden=!near.length
+  const peek=!!near.length&&!poster.classList.contains('am-focused')
+  poster.classList.toggle('am-peek',peek)
+  for(const el of poster.querySelectorAll('.am-node'))el.classList.toggle('am-lit',peek&&ids.has(el.dataset.node))
+  poster.querySelector('.am-hover').innerHTML=peek||e?lines(near.map(l=>l.idx)):''
+ }
+ function minScale(){return Math.max(.01,Math.min((port.clientWidth-12)/W,(port.clientHeight-8)/H))}
  function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
+ function stretch(k){
+  const fit=minScale(),max=clamp((port.clientWidth-12)/W/fit,1,2.35)
+  return Math.max(1,max*Math.pow(fit/k,.64))
+ }
  function paint(){
   const c=camera,w=port.clientWidth,h=port.clientHeight
-  c.k=clamp(c.k,Math.max(.01,minScale()),1.78)
-  c.x=clamp(c.x,0,W);c.y=clamp(c.y,0,H)
-  poster.style.transform='translate('+(w/2-c.x*c.k)+'px,'+(h/2-c.y*c.k)+'px) scale('+c.k+')'
-  $('am-scale').textContent=Math.round(c.k*200)+'%'
+  c.k=clamp(c.k,minScale(),1.78)
+  const sx=c.k*stretch(c.k),sy=c.k,full=c.k<=minScale()+.0001
+  c.x=w>=W*sx?W/2:clamp(c.x,0,W);c.y=h>=H*sy?H/2:clamp(c.y,0,H)
+  poster.style.setProperty('--squeeze',Math.pow(sy/sx,.86))
+  poster.classList.toggle('am-codes',sx<.158)
+  poster.classList.toggle('am-small',sy<.39)
+  poster.classList.toggle('am-tiny',sy<.165)
+  poster.style.transform='translate('+(w/2-c.x*sx)+'px,'+(h/2-c.y*sy)+'px) scale('+sx+','+sy+')'
+  $('am-scale').textContent=Math.round(sy/minScale()*100)+'%'
+  $('am-mini').hidden=full||sy<.25
+  const help=map.querySelector('.am-help');if(help)help.hidden=!full
   const loc=$('am-loc')
-  Object.assign(loc.style,{left:(c.x-w/2/c.k)/W*100+'%',top:(c.y-h/2/c.k)/H*100+'%',width:(w/c.k/W*100)+'%',height:(h/c.k/H*100)+'%'})
+  Object.assign(loc.style,{left:(c.x-w/2/sx)/W*100+'%',top:(c.y-h/2/sy)/H*100+'%',width:(w/sx/W*100)+'%',height:(h/sy/H*100)+'%'})
+  if(sy>=.39)fitMath()
  }
  function zoom(r,x=0,y=0){
   const k=camera.k,t=clamp(k*r,minScale(),1.78)
-  camera.x+=x*(1/k-1/t);camera.y+=y*(1/k-1/t);camera.k=t;paint()
+  camera.x+=x*(1/(k*stretch(k))-1/(t*stretch(t)));camera.y+=y*(1/k-1/t);camera.k=t;paint()
  }
  function frame(ids){
   const a=ids.map(node).filter(Boolean)
   if(!a.length){camera={x:W/2,y:H/2,k:minScale()};paint();return}
   const l=Math.min(...a.map(v=>v.x)),r=Math.max(...a.map(v=>v.x+B)),t=Math.min(...a.map(v=>v.y)),b=Math.max(...a.map(v=>v.y+T))
-  const w=port.clientWidth,h=port.clientHeight,margin=ids.length===1?0:Math.min(90,h*.22)
-  const k=Math.min(.82,(w-34)/(r-l+46),(h-24-margin)/(b-t+102))
-  camera={x:(l+r)/2,y:(t+b)/2+margin/(2*Math.max(k,.05)),k};paint()
+  const w=port.clientWidth,h=port.clientHeight
+  let k=Math.min(.85,(w-32)/(r-l+130),(h-56)/(b-t+146))
+  while(k>minScale()&&k*stretch(k)*(r-l+98)>w)k*=.95
+  camera={x:(l+r)/2,y:(t+b)/2+12/Math.max(k,.05),k};paint()
  }
- function sheet(mode,n){
+ function sheet(mode,args){
+  const [n,j,k,l,f,g]=args,a=n+'/'+j,b=k+'/'+l,skip=f+'/'+g
   $('am-chart').innerHTML='<div id="am-port" tabindex="0" aria-label="Лист А0. Перемещайте лист стрелками, меняйте масштаб плюсом и минусом."><div id="am-poster">'+template()+'</div></div>'+
-    '<div class="am-zoom"><button data-zoom=".8" aria-label="Уменьшить">−</button><button id="am-scale" title="Весь лист" data-fit></button><button data-zoom="1.25" aria-label="Увеличить">+</button><button data-fit aria-label="Весь лист">⤢</button></div>'+
-    '<button id="am-mini" aria-label="Навигация по мини-карте"><i>1</i><i>2</i><i>3</i><i>4</i><b id="am-loc"></b></button>'
+    '<div id="am-hint" hidden></div><div class="am-zoom"><button data-zoom=".8" aria-label="Уменьшить">−</button><button id="am-scale" title="Весь лист" data-fit></button><button data-zoom="1.25" aria-label="Увеличить">+</button><button data-fit aria-label="Весь лист">⤢</button></div>'+
+    '<button id="am-mini" aria-label="Навигация по мини-карте">'+[...nodes.values()].map(v=>'<i style="background:'+v.color+';left:'+v.x/W*100+'%;top:'+v.y/H*100+'%"></i>').join('')+'<b id="am-loc"></b></button>'
   poster=$('am-poster');port=$('am-port')
+  const controls=map.querySelector('.am-zoom')
   if(picked)inspect(picked)
-  if(build)schema()
-  if(path.length)side('<small>Маршрут</small><h3>'+routes[routeNo].name+'</h3>'+path.map(id=>term(id)).join('')+'<button class="am-text" data-go="routes/'+(routeNo+1)+'">← К задаче</button>')
-  highlight()
-  if(mode==='part'&&names[n-1]){
-   const [x,y]=corners(n-1)
-   camera={x:x+1080,y:y+752,k:Math.min((port.clientWidth-16)/2160,(port.clientHeight-16)/1504)}
-   paint()
-  }else frame(picked?[picked]:path.length?path:build?[...saved]:[])
-  fitMath();document.fonts.ready.then(fitMath)
-  const ro=new ResizeObserver(()=>{if(port.clientWidth&&port.clientHeight)paint()});ro.observe(port)
+  else if(build)schema()
+  else if(part>=0)partPanel(part)
+  else if(mode==='link'&&pair(a,b)){chains=[[a,b]];connection(a,b)}
+  else if(mode==='case'&&trails[n-1]){chains=trails[n-1].chains;study(trails[n-1])}
+  else if(mode==='between')between(node(a)?a:active,node(b)?b:null,node(skip)?skip:null)
+  else if(path.length){
+   chains=[path]
+   side('<small>Маршрут</small><h3>'+routes[routeNo].name+'</h3>'+steps(path,routeNo+1)+'<button class="am-text" data-go="routes/'+(routeNo+1)+'">← К задаче</button>')
+  }
+  const ids=highlight()
+  if(mode==='sheet')$('am-chart').insertAdjacentHTML('beforeend','<div class="am-help">106 лекций · '+links.length+' связей<span>Выберите тему или стрелку между темами</span></div>')
+  frame(part>=0?[]:ids)
+  document.fonts.ready.then(()=>{if(poster?.isConnected&&!poster.classList.contains('am-small'))measure(poster)})
+  let current
+  function preview(e){
+   if(e.pointerType==='touch'||e.buttons)return
+   const el=e.target.closest('[data-node],[data-edge]')
+   if(current!==el){current=el;hint(el)}
+  }
+  port.addEventListener('pointermove',preview)
+  port.onpointerleave=()=>{current=null;hint(null)}
+  let lastMin=minScale()
+  const ro=new ResizeObserver(()=>{
+   if(!port.clientWidth||!port.clientHeight)return
+   if(innerWidth<=740){
+    if(controls.parentNode!==$('am-chart'))$('am-chart').append(controls)
+   }else if(!controls.closest('.am-tools'))map.querySelector('.am-tools [data-go="between"]').before(controls)
+   if(Math.abs(camera.k-lastMin)<.0001)frame([])
+   else paint()
+   lastMin=minScale()
+  });ro.observe(port)
   dispose=()=>ro.disconnect()
   $('am-mini').onclick=e=>{
    const r=e.currentTarget.getBoundingClientRect()
@@ -238,6 +361,7 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   }
   port.onpointerdown=e=>{
    if(e.button)return
+   if(current){current=null;hint(null)}
    if(!ptr.size)drag=false
    ptr.set(e.pointerId,pos(e));start=gesture()
   }
@@ -246,7 +370,7 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
    ptr.set(e.pointerId,pos(e));const now=gesture()
    if(!drag&&ptr.size===1&&Math.hypot(start[0]-now[0],start[1]-now[1])<5)return
    drag=true;port.setPointerCapture(e.pointerId)
-   camera.x-=(now[0]-start[0])/camera.k;camera.y-=(now[1]-start[1])/camera.k
+   camera.x-=(now[0]-start[0])/(camera.k*stretch(camera.k));camera.y-=(now[1]-start[1])/camera.k
    if(start[2]&&now[2])zoom(now[2]/start[2],now[0],now[1]);else paint()
    start=now
   }
@@ -260,6 +384,7 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   page.textContent='@page{size:1189mm 841mm;margin:0}@media print{html,html body.atlas{margin:0!important;padding:0!important;width:1189mm!important;height:841mm!important;overflow:hidden!important;display:block!important}body>*:not(#analysis-print){display:none!important}#analysis-print{position:absolute!important;inset:0!important;display:block!important;width:1189mm;height:840mm;overflow:hidden;print-color-adjust:exact}#analysis-print #am-poster{position:relative!important;transform:scale(.999)!important;display:block!important}}'
   const source=poster?.isConnected?poster.cloneNode(true):document.createElement('div')
   if(!source.id){source.id='am-poster';source.innerHTML=template()}
+  source.classList.remove('am-small','am-tiny','am-peek','am-codes');source.querySelector('.am-hover').innerHTML=''
   root.append(page,source);document.body.append(root)
   measure(source)
   window.addEventListener('afterprint',()=>root.remove(),{once:true})
@@ -270,26 +395,60 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   notes[key]=e.target.value;store('notes',notes);highlight()
  })
  map.addEventListener('click',e=>{
+  const edge=e.target.closest('[data-edge]')
+  if(edge){
+   const {a,b}=links[edge.dataset.edge]
+   return goto('link/'+a+'/'+b)
+  }
   const b=e.target.closest('button');if(!b)return
   const d=b.dataset
   if(d.go)return goto(d.go)
-  if(d.partZone!=null)return goto('part/'+(+d.partZone+1))
+  if(d.partZone!=null)return goto(part===+d.partZone?'sheet':'part/'+(+d.partZone+1))
   if(d.group){
    active=d.group;overview()
    if(innerWidth<860)$('am-side').scrollIntoView({block:'start'})
    return
   }
+  if(d.search!=null||d.swap!=null){
+   const a=$('am-from').value,b=$('am-to').value
+   return goto('between/'+(d.swap!=null?b+'/'+a:a+'/'+b))
+  }
+  if(d.captionJump){
+   Array.from(map.querySelectorAll('[data-caption]')).find(el=>el.dataset.caption===d.captionJump)?.focus()
+   return
+  }
+  if(d.remove){
+   proposals.delete(d.remove);store('proposals',[...proposals]);schema();highlight();return
+  }
+  if(d.connect!=null){
+   const a=$('am-from').value,b=$('am-to').value,box=$('am-proposal')
+   box.setCustomValidity(a===b?'Выберите разные лекции':!box.value.trim()?'Опишите связь между темами':'')
+   if(!box.reportValidity())return
+   const key=a+'>'+b
+   notes[key]=box.value.trim();store('notes',notes)
+   if(!pair(a,b)){
+    proposals.delete(b+'>'+a)
+    proposals.add(key);store('proposals',[...proposals])
+   }else if(!pair(a,b).ways.some(w=>w.a===a)){
+    notes[b+'>'+a]=notes[key];store('notes',notes)
+   }
+   saved.add(a);saved.add(b);store('schema',[...saved]);return goto('scheme')
+  }
+  if(d.keep!=null){
+   for(const id of chains.flat())saved.add(id)
+   store('schema',[...saved]);return goto('scheme')
+  }
   if(d.node){
    if(picked===d.node&&view==='sheet')frame([picked]);else goto('node/'+d.node)
    return
   }
-  if(d.dismiss!=null){picked=null;build=false;path=[];emphasis=false;side('');highlight();paint();api.lastPage='full/sheet';history.replaceState(null,'','#full/sheet');return}
+  if(d.dismiss!=null){history.replaceState(null,'','#full/sheet');show('full/sheet');return}
   if(d.zoom)return zoom(+d.zoom)
   if(d.fit!=null)return frame([])
   if(d.print!=null)return printMap()
   if(d.focus!=null)return frame([...saved])
   if(d.solo!=null){emphasis=!emphasis;schema();highlight();return}
-  if(d.clear!=null){saved.clear();emphasis=false}
+  if(d.clear!=null){saved.clear();proposals.clear();store('proposals',[]);emphasis=false}
   else if(d.save){if(!saved.delete(d.save))saved.add(d.save)}
   else if(d.pair){saved.add(d.pair);saved.add(node(d.pair).unit[11])}
   else return
