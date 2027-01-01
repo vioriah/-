@@ -34,7 +34,7 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
  function show(s){
   dispose()
   const [,mode,n,j]=s.split('/')
-  chains=[];part=mode==='part'&&names[n-1]?n-1:-1;emphasis=false
+  selection=[];customLines=[];chains=[];part=mode==='part'&&names[n-1]?n-1:-1;emphasis=false
   api.lastPage=s
   view=mode==='routes'?'routes':mode==='plan'?'plan':'sheet'
   if(view==='routes')routeNo=routes[n-1]?n-1:0
@@ -48,7 +48,7 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   }
   const guided=view==='routes'
   map.innerHTML='<div class="am-nav"><div class="map-switch">'+nav('routes/'+(routeNo+1),'Маршруты',guided)+nav('sheet','Вся карта',!guided)+'</div><nav aria-label="'+(guided?'Задачи на карте':'Части курса')+'">'+(guided?routes.map((r,i)=>nav('routes/'+(i+1),r.name,i===routeNo)).join(''):names.map((_,i)=>partJump(i)).join(''))+'</nav></div>'+
-    (guided?'<div id="am-routes"></div>':'<div class="am-tools"><div class="map-switch">'+nav('sheet','Лист А0',view==='sheet')+nav('plan','Общий план',view==='plan')+'</div><button data-go="between"'+attr(mode==='between')+'>Найти путь</button><button data-go="scheme"'+attr(build)+'>'+icon('map')+'Связи <b id="am-count">'+saved.size+'</b></button><button data-print>'+icon('doc')+'Печать</button></div><div class="am-body"><div id="am-chart"></div><aside id="am-side" hidden></aside></div>')
+    (guided?'<div id="am-routes"></div>':'<div class="am-tools"><div class="map-switch">'+nav('sheet','Лист А0',view==='sheet')+nav('plan','Общий план',view==='plan')+'</div>'+(view==='sheet'?'<button data-all-lines title="Показать все 355 связей одновременно"><i></i>Все линии</button>':'')+'<button data-go="between"'+attr(mode==='between')+'>Найти путь</button><button data-go="scheme"'+attr(build)+'>'+icon('map')+'Связи <b id="am-count">'+saved.size+'</b></button><button data-print>'+icon('doc')+'Печать</button></div><div class="am-body"><div id="am-chart"></div><aside id="am-side" hidden></aside></div>')
   if(guided){
    const curr=map.querySelector('.am-nav nav [aria-pressed=true]')
    curr.parentNode.scrollLeft=curr.offsetLeft-curr.parentNode.offsetLeft-(curr.parentNode.clientWidth-curr.clientWidth)/2
@@ -159,50 +159,116 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   (pairs.length?'<h4>Подписи на карте</h4>'+pairs.map(l=>caption(l.a,l.b,l.why)).join(''):customPairs().length?'':'<p>Добавьте связанную лекцию, чтобы подписать переход.</p>')+
   '<button class="am-text" data-solo>'+ (emphasis?'Показать все лекции':'Выделить схему')+'</button>'))
  }
- // Fit each label independently at whole-sheet scale.
+ // Use the available pixel width for line breaks. Text is never stretched.
  const pen=document.createElement('canvas').getContext('2d')
- function compactName(short){
-  const words=short.split(' '),split=words.length>1&&short.length>9&&Math.min(...words.map(w=>w.length))>1
-  let parts=[short]
-  if(split){
-   let cutoff=1
-   for(let i=2;i<words.length;i++)if(Math.abs(2*words.slice(0,i).join(' ').length-short.length)<Math.abs(2*words.slice(0,cutoff).join(' ').length-short.length))cutoff=i
-   parts=[words.slice(0,cutoff).join(' '),words.slice(cutoff).join(' ')]
+ const smallNames=[
+  'Множества|Графики|Простые числа|Биекции|Счётность|Прямая|Предел чисел|Арифметика пределов|Частичные пределы|Условие Коши|Топология|Точки множества|Теорема Бэра|Предел в точке|Два предела|Непрерывность|Разрывы|На компакте|Обратная функция|Общий допуск|Производная|Композиция|Таблица производных|Среднее|Малые величины|Тейлор|Экстремумы|Выпуклость',
+  'Первообразная|Подстановка|Координаты|Полнота|Нормы|Норма sup|Открытость|Компактность|Предел в ℝⁿ|Отображения|Связность|Линейная часть|Дифференциал|Частные производные|Обратимость|Неявная функция|Зависимость|Высшие производные|Экстремум в ℝⁿ|Разбиение|Риман|Суммы Римана|Критерий Дарбу|Свойства интеграла|Лемма Морса',
+  'Сумма ряда|Сравнение|Эйлер|Чередование|Операции с рядами|Интеграл до ∞|Бета и гамма|Пуассон|Локализация|Равномерная сходимость|Семейства|Арцела и Асколи|Арцела|Дини|Радиус ряда|Степенной ряд|Чезаро|Производящие функции|Игра Пенни|Кратные суммы|Хвост интеграла|Параметр|Оценка хвоста|Дробный интеграл|Свёртка|Свёртка на круге|Пифагор|Ряд Фурье|Метод Фурье|Образ Фурье',
+  'Ячейки в ℝⁿ|Предел под интегралом|Повторный интеграл|Интеграл по области|Области|Якобиан|Брауэр|Барабан|Область до ∞|Мера|Мера Лебега|Хаусдорф|Размерность|Интеграл Лебега|Мажоранта|Площадь|Формула площади|Мера нуль|Сард|Коплощадь|Работа поля|Грин|Стокс'
+ ].map(row=>row.split('|'))
+ function splitTitle(name,max){
+  const width=s=>pen.measureText(s).width
+  if(width(name)<=max)return [name]
+  let best=null,diff=Infinity
+  const words=name.split(' ')
+  for(let i=1;i<words.length;i++){
+   const a=words.slice(0,i).join(' '),b=words.slice(i).join(' ')
+   const score=Math.max(width(a),width(b))
+   if(score<=max&&score<diff){best=[a,b];diff=score}
   }
-  const size=split?50:62
-  pen.font='bold '+size+'px Arial'
-  const width=Math.max(...parts.map(t=>pen.measureText(t).width))
-  return '<em style="--cap:'+size+'px;--limit:'+Math.min(1,242/width)+'">'+parts.map(esc).join('<br>')+'</em>'
+  return best
+ }
+ function typeset(box,v,cw,size){
+  const el=box.querySelector('em'),max=cw-10
+  let rows
+  for(;size>=11;size-=.5){
+   pen.font='bold '+size+'px Arial'
+   rows=splitTitle(v.short,max)||splitTitle(smallNames[v.i][v.z],max)
+   if(rows)break
+  }
+  if(!rows){
+   const narrow={
+    '1/16':['Непрерыв-','ность'],'2/1':['Перво-','образная'],'2/8':['Компакт-','ность'],
+    '2/13':['Дифферен-','циал'],'3/18':['Производя-','щие функции']
+   }
+   rows=narrow[v.id]||smallNames[v.i][v.z].split(' ')
+   size=11
+  }
+  el.style.fontSize=size+'px'
+  el.innerHTML=rows.map(esc).join('<br>')
  }
  const wireColor=e=>node(e.a).color
- function marker(id,fill){
-  return '<marker id="'+id+'" orient="auto-start-reverse" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" refX="14" refY="7.5"><path d="M0 1L15 7.5L0 14Z" fill="'+fill+'"/></marker>'
+ const sorted=[...links].sort((a,b)=>b.distance-a.distance)
+ let allLines=false,layout=null,selection=[],customLines=[]
+ // Project the lanes between the new button edges. Only the spaces between
+ // topics follow the aspect ratio of the window, not the labels and formulas.
+ function axis(q,start,pitch,half,scale,card){
+  const center=start+pitch*Math.round((q-start)/pitch)
+  const delta=q-center,d=Math.abs(delta)
+  const shift=d<=half?d*card/(2*half):card/2+(d-half)*(pitch*scale-card)/(pitch-2*half)
+  return Math.round((center*scale+Math.sign(delta)*shift)*10)/10
  }
- function trace(e,focus=false){
-  const key=focus?'am-dir-f':'am-dir-'+node(e.a).i
+ function project(e){
+  const {sx,sy,cw,ch}=layout
+  const points=e.points.map(([x,y])=>[axis(x,240,400,B/2,sx,cw),axis(y,205,296,T/2,sy,ch)])
+  let d='M'+points[0]
+  const toward=(p,q)=>p.map((v,i)=>v+Math.sign(q[i]-v)*Math.min(7,Math.abs(v-q[i])/2))
+  for(let i=1;i<points.length-1;i++){
+   const p=points[i]
+   d+='L'+toward(p,points[i-1])+'Q'+p+' '+toward(p,points[i+1])
+  }
+  const mid=points.length===5?2:points.length===4?1:0
+  return {d:d+'L'+points.at(-1),x:(points[mid][0]+points[mid+1][0])/2,y:(points[mid][1]+points[mid+1][1])/2}
+ }
+ function marker(id,fill,size){
+  return '<marker id="'+id+'" orient="auto-start-reverse" markerUnits="userSpaceOnUse" markerWidth="'+size+'" markerHeight="'+size+'" viewBox="0 0 16 16" refX="15" refY="8"><path d="M1 1L16 8L1 15Z" fill="'+fill+'"/></marker>'
+ }
+ function trace(e,focus=false,print=false){
+  const key=(print?'paper':'live')+(focus?'-f':'-'+node(e.a).i)
   const route=focus&&path.length&&e.ways.find(t=>t.task===routeNo+1)
-  return '<path d="'+(route&&route.a!==e.a?e.reverse:e.d)+'" marker-end="url(#'+key+')"'+(e.both&&!route?' marker-start="url(#'+key+')"':'')+'/>'
+  const reverse=route&&route.a!==e.a,both=e.both&&!route
+  const d=print?e.d:project(e).d
+  return (focus?'<path class="am-halo" d="'+d+'"/>':'')+
+   '<path d="'+d+'"'+(!reverse?' marker-end="url(#'+key+')"':'')+(both||reverse?' marker-start="url(#'+key+')"':'')+'/>'
  }
- function label(e,custom=false){
+ function label(e,custom=false,print=false){
   const w=custom&&path.length&&e.ways.find(t=>t.task===routeNo+1)||e.ways[0]
   const text=custom&&build?e.ways.map(r=>notes[r.a+'>'+r.b]).find(Boolean)||w.label:w.label
-  return '<button tabindex="-1" data-edge="'+e.idx+'" class="am-note'+(custom?' am-edit':'')+'" style="left:'+e.x+'px;top:'+e.y+'px;--sector:'+wireColor(e)+'">'+esc(text)+'</button>'
+  const p=print?e:project(e)
+  return '<button tabindex="-1" data-edge="'+e.idx+'" class="am-note'+(custom?' am-edit':'')+'" style="left:'+p.x+'px;top:'+p.y+'px;--sector:'+wireColor(e)+'">'+esc(text)+'</button>'
  }
- const sorted=[...links].sort((a,b)=>b.distance-a.distance)
+ function draw(root,print=false){
+  const key=print?'paper':'live',size=print?15:layout.cw<80?4:layout.cw<110?6:8
+  const defs=colors.map((c,i)=>marker(key+'-'+i,c,size)).join('')+marker(key+'-f','#a2410d',size+2)
+  let paths='',tags=''
+  const chosen=part<0||allLines||print?selection:selection.filter(i=>links[i].overview)
+  const pickedEdges=new Set(chosen)
+  for(const e of sorted){
+   const active=pickedEdges.has(e.idx)
+   if(!print&&!e.overview&&!active&&!allLines)continue
+   const d=print?e.d:project(e).d
+   paths+='<g class="am-track '+(e.overview?'near':e.cross?'across':'far')+(active?' selected':'')+'" data-edge="'+e.idx+'" style="--sector:'+wireColor(e)+'">'+trace(e,false,print)+'<path class="am-hit" d="'+d+'"/></g>'
+   if(e.adjacent&&(print||layout.showLabels)&&!selection.length)tags+=label(e,false,print)
+  }
+  const selected=chosen.map(i=>trace(links[i],true,print)).join('')+customLines.map(e=>trace(e,true,print)).join('')
+  root.querySelector('.am-wires').innerHTML='<defs>'+defs+'</defs>'+paths+'<g class="am-lines">'+selected+'</g><g class="am-hover"></g>'
+  if(part<0&&(print||layout.showLabels))tags+=selection.map(i=>label(links[i],true,print)).join('')
+  for(const e of customLines){
+   const p=print?e:project(e)
+   tags+='<button class="am-note am-edit" data-caption-jump="'+e.a+'>'+e.b+'" style="left:'+p.x+'px;top:'+p.y+'px">'+esc(notes[e.a+'>'+e.b]||'Подписать')+'</button>'
+  }
+  root.querySelector('.am-labels').innerHTML=tags
+ }
  function template(){
   if(drawing)return drawing
-  let lines='',boxes='',tags=''
-  const defs=colors.map((c,i)=>marker('am-dir-'+i,c)).join('')+marker('am-dir-f','#ae4414')
-  for(const e of sorted){
-   lines+='<g class="am-track '+(e.adjacent?'near':e.cross?'across':'far')+'" data-edge="'+e.idx+'" style="--sector:'+wireColor(e)+'">'+trace(e)+'<path class="am-hit" d="'+e.d+'"/></g>'
-   if(e.adjacent)tags+=label(e)
-  }
+  let boxes=''
   for(const v of nodes.values()){
-   const {id,x,y,i,title,color,code,group,short,hub}=v
-   boxes+='<button class="am-node'+(hub?' hub':'')+'" style="left:'+x+'px;top:'+y+'px;--sector:'+color+'" data-node="'+id+'" aria-label="'+code+' '+esc(title)+'">'+compactName(short)+'<b>'+code+'</b>'+iconFor(i,group)+'<strong>'+esc(title)+'</strong><span>'+math(v.unit[6])+'</span></button>'
+   const {id,x,y,i,title,color,code,group,hub}=v
+   boxes+='<button class="am-node'+(hub?' hub':'')+'" style="left:'+x+'px;top:'+y+'px;--sector:'+color+'" data-node="'+id+'" aria-label="'+code+' '+esc(title)+'"><em></em><b>'+code+'</b>'+iconFor(i,group)+'<strong>'+esc(title)+'</strong><span>'+math(v.unit[6])+'</span></button>'
   }
   drawing='<div class="am-head"><b>Математический анализ</b>'+names.map((name,i)=>'<span style="color:'+colors[i]+'">'+(i+1)+'　'+esc(name)+'</span>').join('')+'</div>'+
-   '<svg class="am-wires" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs>'+defs+'</defs>'+lines+'<g class="am-lines"></g><g class="am-hover"></g></svg>'+tags+boxes+
+   '<svg class="am-wires" aria-hidden="true"></svg><div class="am-labels"></div>'+boxes+
    '<div class="am-cases">'+examples()+'</div><div class="am-key">106 лекций　 /　'+links.length+' связей　　　→ прочитайте действие вдоль стрелки　　　↔ связь читается в обе стороны　　　■ узловая тема　　　✓ самопроверка пройдена</div>'
   return drawing
  }
@@ -210,13 +276,6 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   const spans=[...root.querySelectorAll('.am-node>span')]
   const sizes=spans.map(s=>Math.min(1,236/s.firstElementChild.offsetWidth,48/s.firstElementChild.offsetHeight))
   spans.forEach((s,i)=>s.style.setProperty('--eq',sizes[i]))
- }
- function fitMath(){
-  if(!poster?.isConnected||poster.classList.contains('measured'))return
-  measure(poster);poster.classList.add('measured')
- }
- function lines(ids){
-  return ids.map(n=>'<path class="am-halo" d="'+links[n].d+'"/>'+trace(links[n],true)).join('')
  }
  function highlight(){
   const ids=new Set(),chosen=new Set(),n=part
@@ -233,12 +292,10 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
    for(const id of saved)ids.add(id)
    for(const e of links)if(saved.has(e.a)&&saved.has(e.b))mark(e)
   }
-  const custom=build?customPairs().map(([a,b])=>sketch(a,b)):[]
-  poster.classList.toggle('am-focused',chosen.size+custom.length>0)
-  poster.querySelector('.am-lines').innerHTML=lines([...chosen])+custom.map(e=>trace(e,true)).join('')
-  poster.querySelectorAll('.am-edit').forEach(b=>b.remove())
-  for(const e of custom)poster.insertAdjacentHTML('beforeend','<button class="am-note am-edit" data-caption-jump="'+e.a+'>'+e.b+'" style="left:'+e.x+'px;top:'+e.y+'px">'+esc(notes[e.a+'>'+e.b]||'Подписать')+'</button>')
-  if(n<0)poster.insertAdjacentHTML('beforeend',[...chosen].map(i=>label(links[i],true)).join(''))
+  customLines=build?customPairs().map(([a,b])=>sketch(a,b)):[]
+  selection=[...chosen]
+  poster.classList.toggle('am-focused',!!(selection.length||customLines.length))
+  if(layout)draw(poster)
   for(const el of poster.querySelectorAll('.am-node')){
    const id=el.dataset.node,on=ids.has(id)
    el.classList.toggle('linked',on&&(n<0||node(id).i===n));el.classList.toggle('completed',done.has(id))
@@ -255,53 +312,88 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   const t=$('am-hint')
   t.textContent=id?node(id).code+'　'+title(id):e?node(e.a).code+' '+node(e.a).short+' → '+e.ways[0].label.toLowerCase()+' → '+node(e.b).code+' '+node(e.b).short:''
   t.hidden=!near.length
-  const peek=!!near.length&&!poster.classList.contains('am-focused')
+  const peek=!!near.length&&(!poster.classList.contains('am-focused')||part>=0)
   poster.classList.toggle('am-peek',peek)
   for(const el of poster.querySelectorAll('.am-node'))el.classList.toggle('am-lit',peek&&ids.has(el.dataset.node))
-  poster.querySelector('.am-hover').innerHTML=peek||e?lines(near.map(l=>l.idx)):''
+  poster.querySelector('.am-hover').innerHTML=peek||e?near.map(l=>trace(l,true)).join(''):''
  }
- function minScale(){return Math.max(.01,Math.min((port.clientWidth-12)/W,(port.clientHeight-8)/H))}
  function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
- function stretch(k){
-  const fit=minScale(),max=clamp((port.clientWidth-12)/W/fit,1,2.35)
-  return Math.max(1,max*Math.pow(fit/k,.64))
+ function dimensions(){
+  const w=Math.max(port.clientWidth-8,1),h=Math.max(port.clientHeight-8,1)
+  return {sx:Math.min(w,h*2.8)/W,sy:Math.min(h,w/1.78)/H}
+ }
+ function readingScale(){
+  const {sx,sy}=dimensions()
+  const width=port.clientWidth<640?1580:1260
+  return Math.max(1,Math.min(10,width/(sx*W)),Math.min(10,525/(sy*H)))
+ }
+ function rebuild(sx,sy){
+  const dx=400*sx,dy=296*sy
+  const detail=dx>=406&&dy>=206
+  const cw=detail?264:Math.round(Math.min(240,dx-clamp(dx*.4-29,Math.min(18,dx*.22),dx*.22)))
+  const ch=detail?122:Math.round(Math.min(104,dy*.695))
+  const codes=cw<92||ch<31
+  const size=clamp(Math.floor(Math.min((ch-5)/2.22,11+(cw-72)/13)),12,18)
+  layout={sx,sy,cw,ch,detail,showLabels:dx-cw>=139&&dy-ch>64}
+  const style=poster.style
+  style.width=W*sx+'px';style.height=H*sy+'px'
+  style.setProperty('--cw',cw+'px');style.setProperty('--ch',ch+'px')
+  style.setProperty('--code-size',clamp(Math.round(cw/3.5),7,13)+'px')
+  style.setProperty('--case-size',clamp(Math.floor(dx*.087),11,19)+'px')
+  poster.classList.toggle('am-compact',!detail)
+  poster.classList.toggle('am-codes',codes)
+  poster.classList.toggle('am-with-code',!detail&&!codes&&ch>=76&&cw>=172)
+  poster.querySelector('.am-cases').hidden=dx<96
+  for(const box of poster.querySelectorAll('.am-node')){
+   const v=node(box.dataset.node)
+   box.style.left=Math.round((v.x+B/2)*sx-cw/2)+'px'
+   box.style.top=Math.round((v.y+T/2)*sy-ch/2)+'px'
+   if(!detail&&!codes)typeset(box,v,cw,size)
+  }
+  draw(poster)
+  if(detail)measure(poster)
  }
  function paint(){
   const c=camera,w=port.clientWidth,h=port.clientHeight
-  c.k=clamp(c.k,minScale(),1.78)
-  const sx=c.k*stretch(c.k),sy=c.k,full=c.k<=minScale()+.0001
-  c.x=w>=W*sx?W/2:clamp(c.x,0,W);c.y=h>=H*sy?H/2:clamp(c.y,0,H)
-  poster.style.setProperty('--squeeze',Math.pow(sy/sx,.86))
-  poster.classList.toggle('am-codes',sx<.158)
-  poster.classList.toggle('am-small',sy<.39)
-  poster.classList.toggle('am-tiny',sy<.165)
-  poster.style.transform='translate('+(w/2-c.x*sx)+'px,'+(h/2-c.y*sy)+'px) scale('+sx+','+sy+')'
-  $('am-scale').textContent=Math.round(sy/minScale()*100)+'%'
-  $('am-mini').hidden=full||sy<.25
-  const help=map.querySelector('.am-help');if(help)help.hidden=!full
-  const loc=$('am-loc')
-  Object.assign(loc.style,{left:(c.x-w/2/sx)/W*100+'%',top:(c.y-h/2/sy)/H*100+'%',width:(w/sx/W*100)+'%',height:(h/sy/H*100)+'%'})
-  if(sy>=.39)fitMath()
+  if(!w||!h)return
+  const base=dimensions()
+  c.k=clamp(c.k,1,readingScale()*5)
+  const sx=c.k*base.sx,sy=c.k*base.sy,full=c.k<=1.0001
+  const bound=(v,l,m)=>l>=m?m/2:clamp(v,l/2,m-l/2)
+  c.x=bound(c.x,w/sx,W);c.y=bound(c.y,h/sy,H)
+  if(!layout||layout.sx!==sx||layout.sy!==sy)rebuild(sx,sy)
+  poster.style.transform='translate('+Math.round(w/2-c.x*sx)+'px,'+Math.round(h/2-c.y*sy)+'px)'
+  $('am-scale').textContent=Math.round(c.k*100)+'%'
+  $('am-mini').hidden=full||h<300
+  const help=map.querySelector('.am-help');if(help)help.hidden=!full||h<460
+  Object.assign($('am-loc').style,{left:(c.x-w/2/sx)/W*100+'%',top:(c.y-h/2/sy)/H*100+'%',width:(w/sx/W*100)+'%',height:(h/sy/H*100)+'%'})
  }
  function zoom(r,x=0,y=0){
-  const k=camera.k,t=clamp(k*r,minScale(),1.78)
-  camera.x+=x*(1/(k*stretch(k))-1/(t*stretch(t)));camera.y+=y*(1/k-1/t);camera.k=t;paint()
+  const k=camera.k,t=clamp(k*r,1,readingScale()*5)
+  const base=dimensions()
+  camera.x+=x*(1/k-1/t)/base.sx;camera.y+=y*(1/k-1/t)/base.sy;camera.k=t;paint()
  }
- function frame(ids){
+ function frame(ids,overview=false){
   const a=ids.map(node).filter(Boolean)
-  if(!a.length){camera={x:W/2,y:H/2,k:minScale()};paint();return}
+  const {sx,sy}=dimensions()
+  if(!a.length){
+   camera={x:W/2,y:H/2,k:overview?1:readingScale()};paint();return
+  }
   const l=Math.min(...a.map(v=>v.x)),r=Math.max(...a.map(v=>v.x+B)),t=Math.min(...a.map(v=>v.y)),b=Math.max(...a.map(v=>v.y+T))
   const w=port.clientWidth,h=port.clientHeight
-  let k=Math.min(.85,(w-32)/(r-l+130),(h-56)/(b-t+146))
-  while(k>minScale()&&k*stretch(k)*(r-l+98)>w)k*=.95
-  camera={x:(l+r)/2,y:(t+b)/2+12/Math.max(k,.05),k};paint()
+  const k=Math.min(1.18/sx,(w-26)/((r-l+130)*sx),(h-26)/((b-t+110)*sy))
+  const focus=picked&&k<readingScale()*.87?node(picked):null
+  camera={x:focus?focus.x+B/2:(l+r)/2,y:focus?focus.y+T/2:(t+b)/2,k:Math.max(k,readingScale())}
+  paint()
  }
  function sheet(mode,args){
   const [n,j,k,l,f,g]=args,a=n+'/'+j,b=k+'/'+l,skip=f+'/'+g
   $('am-chart').innerHTML='<div id="am-port" tabindex="0" aria-label="Лист А0. Перемещайте лист стрелками, меняйте масштаб плюсом и минусом."><div id="am-poster">'+template()+'</div></div>'+
     '<div id="am-hint" hidden></div><div class="am-zoom"><button data-zoom=".8" aria-label="Уменьшить">−</button><button id="am-scale" title="Весь лист" data-fit></button><button data-zoom="1.25" aria-label="Увеличить">+</button><button data-fit aria-label="Весь лист">⤢</button></div>'+
     '<button id="am-mini" aria-label="Навигация по мини-карте">'+[...nodes.values()].map(v=>'<i style="background:'+v.color+';left:'+v.x/W*100+'%;top:'+v.y/H*100+'%"></i>').join('')+'<b id="am-loc"></b></button>'
-  poster=$('am-poster');port=$('am-port')
+  layout=null;poster=$('am-poster');port=$('am-port')
+  const toggle=map.querySelector('[data-all-lines]')
+  toggle.setAttribute('aria-pressed',allLines)
   const controls=map.querySelector('.am-zoom')
   if(picked)inspect(picked)
   else if(build)schema()
@@ -314,9 +406,9 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
    side('<small>Маршрут</small><h3>'+routes[routeNo].name+'</h3>'+steps(path,routeNo+1)+'<button class="am-text" data-go="routes/'+(routeNo+1)+'">← К задаче</button>')
   }
   const ids=highlight()
-  if(mode==='sheet')$('am-chart').insertAdjacentHTML('beforeend','<div class="am-help">106 лекций · '+links.length+' связей<span>Выберите тему или стрелку между темами</span></div>')
+  if(mode==='sheet')$('am-chart').insertAdjacentHTML('beforeend','<div class="am-help">106 лекций · '+links.length+' связей<span>Выберите тему, чтобы проследить все её связи</span></div>')
   frame(part>=0?[]:ids)
-  document.fonts.ready.then(()=>{if(poster?.isConnected&&!poster.classList.contains('am-small'))measure(poster)})
+  document.fonts.ready.then(()=>{if(poster?.isConnected&&layout?.detail)measure(poster)})
   let current
   function preview(e){
    if(e.pointerType==='touch'||e.buttons)return
@@ -325,30 +417,30 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   }
   port.addEventListener('pointermove',preview)
   port.onpointerleave=()=>{current=null;hint(null)}
-  let lastMin=minScale()
+  let oldWidth=port.clientWidth,oldHeight=port.clientHeight
   const ro=new ResizeObserver(()=>{
    if(!port.clientWidth||!port.clientHeight)return
    if(innerWidth<=740){
     if(controls.parentNode!==$('am-chart'))$('am-chart').append(controls)
    }else if(!controls.closest('.am-tools'))map.querySelector('.am-tools [data-go="between"]').before(controls)
-   if(Math.abs(camera.k-lastMin)<.0001)frame([])
-   else paint()
-   lastMin=minScale()
+   if(oldWidth!==port.clientWidth||oldHeight!==port.clientHeight){
+    oldWidth=port.clientWidth;oldHeight=port.clientHeight;frame(part>=0?[]:ids)
+   }else paint()
   });ro.observe(port)
   dispose=()=>ro.disconnect()
   $('am-mini').onclick=e=>{
    const r=e.currentTarget.getBoundingClientRect()
-   camera.x=(e.clientX-r.left)*W/r.width;camera.y=(e.clientY-r.top)*H/r.height;camera.k=Math.max(.45,camera.k);paint()
+   camera.x=(e.clientX-r.left)*W/r.width;camera.y=(e.clientY-r.top)*H/r.height;camera.k=Math.max(readingScale(),camera.k);paint()
   }
   const pos=e=>{const r=port.getBoundingClientRect();return [e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2]}
   port.onwheel=e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-120,120)*.0025),...pos(e))}
   port.onkeydown=e=>{
    if(e.key==='+'||e.key==='=')zoom(1.25)
    else if(e.key==='-')zoom(.8)
-   else if(e.key==='0')frame([])
+   else if(e.key==='0')frame([],true)
    else if(e.key.startsWith('Arrow')){
-    camera.x+=100*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))/camera.k
-    camera.y+=100*((e.key==='ArrowDown')-(e.key==='ArrowUp'))/camera.k;paint()
+    camera.x+=100*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))/layout.sx
+    camera.y+=100*((e.key==='ArrowDown')-(e.key==='ArrowUp'))/layout.sy;paint()
    }else return
    e.preventDefault()
   }
@@ -370,7 +462,7 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
    ptr.set(e.pointerId,pos(e));const now=gesture()
    if(!drag&&ptr.size===1&&Math.hypot(start[0]-now[0],start[1]-now[1])<5)return
    drag=true;port.setPointerCapture(e.pointerId)
-   camera.x-=(now[0]-start[0])/(camera.k*stretch(camera.k));camera.y-=(now[1]-start[1])/camera.k
+   camera.x-=(now[0]-start[0])/layout.sx;camera.y-=(now[1]-start[1])/layout.sy
    if(start[2]&&now[2])zoom(now[2]/start[2],now[0],now[1]);else paint()
    start=now
   }
@@ -382,9 +474,16 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   root.id='analysis-print'
   const page=document.createElement('style')
   page.textContent='@page{size:1189mm 841mm;margin:0}@media print{html,html body.atlas{margin:0!important;padding:0!important;width:1189mm!important;height:841mm!important;overflow:hidden!important;display:block!important}body>*:not(#analysis-print){display:none!important}#analysis-print{position:absolute!important;inset:0!important;display:block!important;width:1189mm;height:840mm;overflow:hidden;print-color-adjust:exact}#analysis-print #am-poster{position:relative!important;transform:scale(.999)!important;display:block!important}}'
-  const source=poster?.isConnected?poster.cloneNode(true):document.createElement('div')
-  if(!source.id){source.id='am-poster';source.innerHTML=template()}
-  source.classList.remove('am-small','am-tiny','am-peek','am-codes');source.querySelector('.am-hover').innerHTML=''
+  const source=document.createElement('div')
+  source.id='am-poster';source.innerHTML=template()
+  if(poster?.isConnected){
+   source.classList.toggle('am-focused',poster.classList.contains('am-focused'))
+   for(const box of source.querySelectorAll('.am-node')){
+    const original=poster.querySelector('[data-node="'+box.dataset.node+'"]')
+    for(const name of ['completed','dim','linked'])box.classList.toggle(name,original.classList.contains(name))
+   }
+  }
+  draw(source,true)
   root.append(page,source);document.body.append(root)
   measure(source)
   window.addEventListener('afterprint',()=>root.remove(),{once:true})
@@ -444,7 +543,11 @@ window.AnalysisAtlas=({names,titles,groups,themes,inline,escapeHTML:esc,icon,ope
   }
   if(d.dismiss!=null){history.replaceState(null,'','#full/sheet');show('full/sheet');return}
   if(d.zoom)return zoom(+d.zoom)
-  if(d.fit!=null)return frame([])
+  if(d.fit!=null)return frame([],true)
+  if(d.allLines!=null){
+   allLines=!allLines;b.setAttribute('aria-pressed',allLines)
+   draw(poster);return
+  }
   if(d.print!=null)return printMap()
   if(d.focus!=null)return frame([...saved])
   if(d.solo!=null){emphasis=!emphasis;schema();highlight();return}
